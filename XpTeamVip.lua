@@ -128,6 +128,30 @@ do
         end)
     end
 
+    local borderGradients = {}
+    local borderColors = {}
+    for i = 1, 24 do
+        borderColors[i] = Color3.fromHSV((i - 1) / 24, 1, 1)
+    end
+
+    RunService.Heartbeat:Connect(function()
+        local shift = os.clock() * 2
+        local base = math.floor(shift)
+        local frac = shift - base
+        local points = {}
+        for k = 0, 19 do
+            local a = borderColors[(base + k) % 24 + 1]
+            local b = borderColors[(base + k + 1) % 24 + 1]
+            points[k + 1] = ColorSequenceKeypoint.new(k / 19, a:Lerp(b, frac))
+        end
+        local sequence = ColorSequence.new(points)
+        local angle = (os.clock() * 30) % 360
+        for _, gradient in ipairs(borderGradients) do
+            gradient.Color = sequence
+            gradient.Rotation = angle
+        end
+    end)
+
     local function addFloatingButton(label, position, getState, setState, oneShot)
         local btn = Instance.new("TextButton")
         btn.Size = UDim2.fromOffset(124, 42)
@@ -146,8 +170,14 @@ do
 
         local stroke = Instance.new("UIStroke")
         stroke.Thickness = 1.6
-        stroke.Color = Color3.fromRGB(0, 0, 0)
+        stroke.Color = Color3.fromRGB(255, 255, 255)
+        stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
         stroke.Parent = btn
+        btn.TextStrokeTransparency = 0
+
+        local gradient = Instance.new("UIGradient")
+        gradient.Parent = stroke
+        table.insert(borderGradients, gradient)
 
         local function refreshBtn()
             local active = getState() == true
@@ -694,7 +724,7 @@ do
         end
     end
 
-    addFloatingButton("Cầm Lên Tay All Súng", UDim2.fromOffset(8, 247), function() return autoGunOn end, setAutoGun)
+    addFloatingButton("Cầm Lên Tay All Súng", UDim2.new(1, -148, 0, 148), function() return autoGunOn end, setAutoGun)
 end
 
 do
