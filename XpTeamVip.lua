@@ -691,8 +691,8 @@ do
         end
     end
 
-    addFloatingButton("Auto Mở Rương", UDim2.new(1, -150, 0, 104), function() return autoChestOn end, setAutoChest)
-    chestButton = addFloatingButton("Hiện Chest", UDim2.new(1, -211, 0, 26), function() return false end, openCurrentChest, true)
+    addFloatingButton("Auto Mở Rương", UDim2.new(1, -130, 0, 45), function() return autoChestOn end, setAutoChest)
+    chestButton = addFloatingButton("Hiện Chest", UDim2.new(1, -261, 0, 45), function() return false end, openCurrentChest, true)
     chestButton.Visible = false
 
     local GUN_NAMES = { "Snowball Launcher", "Crossbow", "Flintlock", "Ghost Blaster", "Bone Rifle", "Rifle", "Blunderbuss" }
@@ -724,7 +724,7 @@ do
         end
     end
 
-    addFloatingButton("Cầm Lên Tay All Súng", UDim2.new(1, -148, 0, 148), function() return autoGunOn end, setAutoGun)
+    addFloatingButton("Cầm Lên Tay All Súng", UDim2.new(1, -128, 0, 92), function() return autoGunOn end, setAutoGun)
 end
 
 do
