@@ -695,7 +695,7 @@ do
     chestButton = addFloatingButton("Hiện Chest", UDim2.new(1, -261, 0, 45), function() return false end, openCurrentChest, true)
     chestButton.Visible = false
 
-    local GUN_NAMES = { "Snowball Launcher", "Crossbow", "Flintlock", "Ghost Blaster", "Bone Rifle", "Rifle", "Blunderbuss" }
+    local GUN_NAMES = { "Snowball Launcher", "Crossbow", "Flintlock", "Ghost Blaster", "Bone Rifle", "Rifle", "Blunderbuss", "Shinobi Magic Scroll" }
     local autoGunOn = false
     local autoGunRunning = false
 
@@ -764,7 +764,7 @@ do
 end
 
 do
-    local AUTO_SHOOT_WEAPONS = { "Snowball Launcher", "Crossbow", "Flintlock", "Ghost Blaster", "Bone Rifle", "Rifle", "Blunderbuss" }
+    local AUTO_SHOOT_WEAPONS = { "Snowball Launcher", "Crossbow", "Flintlock", "Ghost Blaster", "Bone Rifle", "Rifle", "Blunderbuss", "Shinobi Magic Scroll" }
     local autoShootCounter = 1
 
     local function validate(model)
@@ -816,7 +816,19 @@ do
         if not target then return end
         for _, weapon in ipairs(weapons) do
             local remote = weapon:FindFirstChild("MouseEvent")
-            if remote then
+            if weapon.Name == "Shinobi Magic Scroll" then
+                local spellRemote = weapon:FindFirstChild("Remote")
+                local hrp = hrpOfMe()
+                if spellRemote and hrp then
+                    local args = {
+                        [1] = "CastSpell",
+                        [2] = (target.Position - hrp.Position).Unit,
+                    }
+                    pcall(function()
+                        spellRemote:FireServer(table.unpack(args))
+                    end)
+                end
+            elseif remote then
                 local args = {
                     [1] = target.Position,
                     [2] = autoShootCounter,
