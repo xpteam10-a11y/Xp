@@ -238,31 +238,6 @@ do
         return gameplay and gameplay:FindFirstChild(name)
     end
 
-    local function teleFarmConfirmPickup(item, pickRemote, delayTime)
-        for _ = 1, 3 do
-            local itemCF = getCFrameOf(item)
-            if not (item.Parent and itemCF) then return false end
-            teleFarmTo(itemCF)
-            task.wait(delayTime)
-            pcall(function()
-                pickRemote:FireServer(item)
-            end)
-            task.wait(delayTime)
-
-            teleFarmTo(itemCF + Vector3.new(20, 0, 0))
-            task.wait(delayTime * 2)
-            local hrp = hrpOfMe()
-            local nowCF = getCFrameOf(item)
-            if hrp and nowCF then
-                local offset = nowCF.Position - hrp.Position
-                if Vector3.new(offset.X, 0, offset.Z).Magnitude < 10 then
-                    return true
-                end
-            end
-        end
-        return false
-    end
-
     local function teleFarmStep()
         local hrp = hrpOfMe()
         if not hrp then return end
@@ -279,14 +254,20 @@ do
             if TELE_FARM_ITEMS[item.Name] then
                 local itemCF = getCFrameOf(item)
                 if itemCF and (itemCF.Position - (hrpOfMe() or hrp).Position).Magnitude <= TeleFarmCfg.Range then
-                    if teleFarmConfirmPickup(item, pickRemote, TeleFarmCfg.Delay) then
-                        teleFarmTo(getCFrameOf(raft))
-                        task.wait(TeleFarmCfg.Delay)
-                        pcall(function()
-                            dropRemote:FireServer()
-                        end)
-                        task.wait(TeleFarmCfg.Delay)
-                    end
+                    teleFarmTo(itemCF)
+                    task.wait(TeleFarmCfg.Delay)
+                    local args = { item }
+                    pcall(function()
+                        pickRemote:FireServer(table.unpack(args))
+                    end)
+                    task.wait(TeleFarmCfg.Delay)
+
+                    teleFarmTo(getCFrameOf(raft))
+                    task.wait(TeleFarmCfg.Delay)
+                    pcall(function()
+                        dropRemote:FireServer()
+                    end)
+                    task.wait(TeleFarmCfg.Delay)
                 end
             end
         end
@@ -388,21 +369,27 @@ do
             if teleFarmNenMatch(item.Name) and not teleFarmNenAtTarget(item) then
                 local itemCF = getCFrameOf(item)
                 if itemCF and (itemCF.Position - (hrpOfMe() or hrp).Position).Magnitude <= TeleFarmNenCfg.Range then
-                    if teleFarmConfirmPickup(item, pickRemote, TeleFarmNenCfg.Delay) then
-                        local targetCF = teleFarmNenGetTargetCF()
-                        if not targetCF then
-                            teleFarmNenDone[item] = true
-                        end
-                        if targetCF then
-                            teleFarmTo(targetCF)
-                            teleFarmNenWaitArrive()
-                        end
-                        task.wait(TeleFarmNenCfg.Delay)
-                        pcall(function()
-                            dropRemote:FireServer()
-                        end)
-                        task.wait(TeleFarmNenCfg.Delay)
+                    teleFarmTo(itemCF)
+                    task.wait(TeleFarmNenCfg.Delay)
+                    local args = { item }
+                    pcall(function()
+                        pickRemote:FireServer(table.unpack(args))
+                    end)
+                    task.wait(TeleFarmNenCfg.Delay)
+
+                    local targetCF = teleFarmNenGetTargetCF()
+                    if not targetCF then
+                        teleFarmNenDone[item] = true
                     end
+                    if targetCF then
+                        teleFarmTo(targetCF)
+                        teleFarmNenWaitArrive()
+                    end
+                    task.wait(TeleFarmNenCfg.Delay)
+                    pcall(function()
+                        dropRemote:FireServer()
+                    end)
+                    task.wait(TeleFarmNenCfg.Delay)
                 end
             end
         end
