@@ -692,18 +692,37 @@ do
     local frtOn = false
     local frtRunning = false
 
-    local function frtFind()
+    local frtTarget = nil
+
+    local function frtNearestMob()
+        local hrp = hrpOfMe()
         local debris = Workspace:FindFirstChild("_Debris")
         local npcs = debris and debris:FindFirstChild("NPCs")
-        local model = npcs and npcs:FindFirstChild("FRT")
-        if model and model:IsA("Model") then return model end
-        return nil
+        if not (hrp and npcs) then return nil end
+        local best, bestDist = nil, math.huge
+        for _, mob in ipairs(npcs:GetChildren()) do
+            if mob:IsA("Model") then
+                local hum = mob:FindFirstChildOfClass("Humanoid")
+                if hum and hum.Health > 0 then
+                    local root = mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart or mob:FindFirstChildWhichIsA("BasePart")
+                    if root then
+                        local d = (root.Position - hrp.Position).Magnitude
+                        if d < bestDist then
+                            best, bestDist = mob, d
+                        end
+                    end
+                end
+            end
+        end
+        return best
     end
 
     local function frtStep()
-        local model = frtFind()
-        if not model then return end
-        if not model:FindFirstChildOfClass("Humanoid") then return end
+        local hum = frtTarget and frtTarget.Parent and frtTarget:FindFirstChildOfClass("Humanoid")
+        if not (hum and hum.Health > 0) then
+            frtTarget = frtNearestMob()
+            if not frtTarget then return end
+        end
         local hrp = hrpOfMe()
         if not hrp then return end
         local look = hrp.CFrame.LookVector
@@ -711,11 +730,14 @@ do
         if flat.Magnitude < 0.01 then return end
         flat = flat.Unit
         local frontPos = hrp.Position + flat * FRT_DISTANCE
-        model:PivotTo(CFrame.lookAt(frontPos, frontPos + flat))
+        pcall(function()
+            frtTarget:PivotTo(CFrame.lookAt(frontPos, frontPos + flat))
+        end)
     end
 
     local function setFrt(state)
         frtOn = state == true
+        frtTarget = nil
         if frtOn and not frtRunning then
             frtRunning = true
             task.spawn(function()
