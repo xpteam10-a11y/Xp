@@ -752,6 +752,58 @@ do
 
     addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 92), function() return frtOn end, setFrt)
     addFloatingButton("Cầm Lên Tay All Súng", UDim2.new(1, -128, 0, 139), function() return autoGunOn end, setAutoGun)
+    local KhoQuaCfg = { Range = 50, Delay = 0.2 }
+    local KHO_QUA_ITEMS = {
+        ["Mushroom"] = true,
+        ["Blueberry"] = true,
+        ["Watermelon"] = true,
+        ["Meat"] = true,
+        ["Chicken Fillet"] = true,
+        ["Chicken"] = true,
+        ["Fillet"] = true,
+        ["Steak"] = true,
+        ["Coconut"] = true,
+    }
+    local khoQuaOn = false
+    local khoQuaRunning = false
+
+    local function khoQuaStep()
+        local hrp = hrpOfMe()
+        if not hrp then return end
+        local carryables = Workspace:FindFirstChild("_Carryables")
+        local pickRemote = teleFarmGetRemote("PickUpCarryable")
+        if not (carryables and pickRemote) then return end
+
+        local origin = hrp.Position
+        for _, item in ipairs(carryables:GetChildren()) do
+            if not khoQuaOn then break end
+            if KHO_QUA_ITEMS[item.Name] then
+                local cf = getCFrameOf(item)
+                if cf and (cf.Position - origin).Magnitude <= KhoQuaCfg.Range then
+                    pcall(function()
+                        pickRemote:FireServer(item, cf.Position)
+                    end)
+                    task.wait(KhoQuaCfg.Delay)
+                end
+            end
+        end
+    end
+
+    local function setKhoQua(state)
+        khoQuaOn = state and true or false
+        if khoQuaOn and not khoQuaRunning then
+            khoQuaRunning = true
+            task.spawn(function()
+                while khoQuaOn do
+                    pcall(khoQuaStep)
+                    task.wait(0.1)
+                end
+                khoQuaRunning = false
+            end)
+        end
+    end
+
+    addFloatingButton("Auto Kho Quả - Thịt", UDim2.new(1, -128, 0, 186), function() return khoQuaOn end, setKhoQua)
 end
 
 do
