@@ -41,7 +41,8 @@ local function circle(z, color, alpha, target)
 	return frame
 end
 
-local root = new("CanvasGroup", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(4, 3, 14), BorderSizePixel = 0}, gui)
+local root = new("CanvasGroup", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(22, 10, 52), BorderSizePixel = 0}, gui)
+new("Frame", {Position = UDim2.new(-1, 0, -1, 0), Size = UDim2.new(3, 0, 3, 0), BackgroundColor3 = Color3.fromRGB(22, 10, 52), BorderSizePixel = 0, ZIndex = 0}, root)
 
 RunService.RenderStepped:Wait()
 
