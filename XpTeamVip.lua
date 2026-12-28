@@ -699,14 +699,7 @@ do
     local function frtIsAlive(mob)
         if not (mob and mob.Parent) then return false end
         local hum = mob:FindFirstChildOfClass("Humanoid")
-        if hum then return hum.Health > 0 end
-        local hp = mob:GetAttribute("Health") or mob:GetAttribute("HP")
-        if hp then return hp > 0 end
-        local nv = mob:FindFirstChild("Health") or mob:FindFirstChild("HP")
-        if nv and (nv:IsA("NumberValue") or nv:IsA("IntValue")) then
-            return nv.Value > 0
-        end
-        return true
+        return hum ~= nil and hum.Health > 0
     end
 
     local function frtNearestMob()
