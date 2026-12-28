@@ -145,7 +145,7 @@ local start = os.clock()
 local elapsed = 0
 
 while elapsed < 9 do
-	local burst = 1 - (1 - math.clamp(elapsed, 0, 1)) ^ 4
+	local burst = 0.2 + 0.8 * (1 - (1 - math.clamp(elapsed, 0, 1)) ^ 4)
 	local reach = diag * 0.65
 
 	for i, cloud in ipairs(nebula) do
