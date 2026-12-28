@@ -88,7 +88,7 @@ end
 local Main = Create("Frame", {
     Name = "Main",
     AnchorPoint = Vector2.new(0.5, 0.5),
-    Size = UDim2.new(0, 720, 0, 440),
+    Size = UDim2.new(0, 720, 0, 600),
     Position = UDim2.new(0.5, 0, 0.5, 0),
     BackgroundColor3 = Dark,
     BorderSizePixel = 0
