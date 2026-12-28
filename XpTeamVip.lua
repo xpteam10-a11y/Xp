@@ -567,7 +567,7 @@ do
         end)
     end
 
-    addFloatingButton("Farm Seashell", UDim2.fromOffset(8, 201), function() return false end, seaShellRun, true)
+    addFloatingButton("Farm Seashell", UDim2.fromOffset(134, 155), function() return false end, seaShellRun, true)
 
     local autoChestOn = false
     local autoChestBusy = false
@@ -767,7 +767,7 @@ do
     end
 
     addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 92), function() return frtOn end, setFrt)
-    addFloatingButton("Cầm Lên Tay All Súng", UDim2.new(1, -128, 0, 139), function() return autoGunOn end, setAutoGun)
+    addFloatingButton("Cầm Lên Tay All Súng", UDim2.fromOffset(134, 63), function() return autoGunOn end, setAutoGun)
     local KhoQuaCfg = { Range = 50, Delay = 0.2 }
     local KHO_QUA_ITEMS = {
         ["Mushroom"] = true,
@@ -819,7 +819,7 @@ do
         end
     end
 
-    addFloatingButton("Auto Kho Quả - Thịt", UDim2.new(1, -128, 0, 186), function() return khoQuaOn end, setKhoQua)
+    addFloatingButton("Auto Kho Quả - Thịt", UDim2.fromOffset(134, 109), function() return khoQuaOn end, setKhoQua)
 end
 
 do
