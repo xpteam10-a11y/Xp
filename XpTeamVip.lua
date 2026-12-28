@@ -808,31 +808,21 @@ do
                     teleKillOn = false
                     return
                 end
-                local originCF = startHrp.CFrame
                 local originPos = startHrp.Position
                 local target = nil
                 local angle = 0
                 local last = os.clock()
 
-                local hadTarget = false
                 while teleKillOn and session == teleKillSession do
                     local hrp = hrpOfMe()
                     if not hrp then break end
                     if not (target and frtIsAlive(target) and teleKillRoot(target)) then
                         target = teleKillNearest(originPos)
                         if target then
-                            hadTarget = true
                             local troot = teleKillRoot(target)
                             local back = -troot.CFrame.LookVector
                             angle = math.atan2(back.Z, back.X)
                             last = os.clock()
-                        elseif hadTarget then
-                            local hBack = hrpOfMe()
-                            if hBack then
-                                hBack.CFrame = originCF
-                            end
-                            hadTarget = false
-                            angle = 0
                         end
                     end
                     if target then
@@ -849,11 +839,6 @@ do
                     end
                     last = os.clock()
                     task.wait(target and 0 or 0.2)
-                end
-
-                local hrpEnd = hrpOfMe()
-                if session == teleKillSession and hadTarget and hrpEnd then
-                    hrpEnd.CFrame = originCF
                 end
             end)
         end
