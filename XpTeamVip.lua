@@ -768,6 +768,7 @@ do
     end
 
     addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 48), function() return frtOn end, setFrt)
+    local TELE_KILL_RANGE = 250
     local TELE_KILL_RADIUS = 15
     local TELE_KILL_SPEED = 2880
     local teleKillOn = false
@@ -787,7 +788,7 @@ do
                 local root = teleKillRoot(mob)
                 if root then
                     local d = (root.Position - originPos).Magnitude
-                    if d < bestDist then
+                    if d <= TELE_KILL_RANGE and d < bestDist then
                         best, bestDist = mob, d
                     end
                 end
@@ -822,6 +823,8 @@ do
                             local back = -troot.CFrame.LookVector
                             angle = math.atan2(back.Z, back.X)
                             last = os.clock()
+                        else
+                            break
                         end
                     end
                     if target then
@@ -839,11 +842,15 @@ do
                     last = os.clock()
                     task.wait(target and 0 or 0.2)
                 end
+
+                if session == teleKillSession then
+                    teleKillOn = false
+                end
             end)
         end
     end
 
-    addFloatingButton("Tele Kill XP", UDim2.new(1, -128, 0, 93), function() return teleKillOn end, setTeleKill)
+    addFloatingButton("Tele Kill XP", UDim2.new(1, -128, 0, 93), function() return false end, function() setTeleKill(not teleKillOn) end, true)
     addFloatingButton("Cầm Lên Tay All Súng", UDim2.fromOffset(134, 63), function() return autoGunOn end, setAutoGun)
     local KhoQuaCfg = { Range = 50, Delay = 0.2 }
     local KHO_QUA_ITEMS = {
