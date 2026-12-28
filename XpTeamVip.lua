@@ -768,6 +768,86 @@ do
     end
 
     addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 92), function() return frtOn end, setFrt)
+    local TELE_KILL_RANGE = 80
+    local TELE_KILL_RADIUS = 4
+    local TELE_KILL_SPEED = 720
+    local teleKillOn = false
+    local teleKillRunning = false
+
+    local function teleKillRoot(mob)
+        return mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart or mob:FindFirstChildWhichIsA("BasePart")
+    end
+
+    local function teleKillNearest(originPos)
+        local debris = Workspace:FindFirstChild("_Debris")
+        local npcs = debris and debris:FindFirstChild("NPCs")
+        if not npcs then return nil end
+        local best, bestDist = nil, math.huge
+        for _, mob in ipairs(npcs:GetChildren()) do
+            if mob:IsA("Model") and frtIsAlive(mob) then
+                local root = teleKillRoot(mob)
+                if root then
+                    local d = (root.Position - originPos).Magnitude
+                    if d <= TELE_KILL_RANGE and d < bestDist then
+                        best, bestDist = mob, d
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    local function setTeleKill(state)
+        teleKillOn = state == true
+        if teleKillOn and not teleKillRunning then
+            teleKillRunning = true
+            task.spawn(function()
+                local startHrp = hrpOfMe()
+                if not startHrp then
+                    teleKillOn = false
+                    teleKillRunning = false
+                    return
+                end
+                local originCF = startHrp.CFrame
+                local originPos = startHrp.Position
+                local target = nil
+                local angle = 0
+                local last = os.clock()
+
+                while teleKillOn do
+                    local hrp = hrpOfMe()
+                    if not hrp then break end
+                    if not (target and frtIsAlive(target) and teleKillRoot(target)) then
+                        target = teleKillNearest(originPos)
+                        if not target then break end
+                        local troot = teleKillRoot(target)
+                        local back = -troot.CFrame.LookVector
+                        angle = math.atan2(back.Z, back.X)
+                    end
+                    local root = teleKillRoot(target)
+                    if root then
+                        local now = os.clock()
+                        local dt = math.min(now - last, 0.1)
+                        last = now
+                        angle += math.rad(TELE_KILL_SPEED) * dt
+                        local center = root.Position
+                        local pos = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * TELE_KILL_RADIUS
+                        hrp.CFrame = CFrame.lookAt(pos, Vector3.new(center.X, pos.Y, center.Z))
+                    end
+                    task.wait()
+                end
+
+                local hrpEnd = hrpOfMe()
+                if hrpEnd then
+                    hrpEnd.CFrame = originCF
+                end
+                teleKillOn = false
+                teleKillRunning = false
+            end)
+        end
+    end
+
+    addFloatingButton("Tele Kill XP", UDim2.new(1, -128, 0, 139), function() return teleKillOn end, setTeleKill)
     addFloatingButton("Cầm Lên Tay All Súng", UDim2.fromOffset(134, 63), function() return autoGunOn end, setAutoGun)
     local KhoQuaCfg = { Range = 50, Delay = 0.2 }
     local KHO_QUA_ITEMS = {
