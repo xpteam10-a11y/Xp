@@ -24,46 +24,6 @@ local function getCFrameOf(inst)
 end
 
 do
-    local titleGui = Instance.new("ScreenGui")
-    titleGui.Name = "XpTeamVipTitle"
-    titleGui.ResetOnSpawn = false
-    titleGui.IgnoreGuiInset = true
-    titleGui.DisplayOrder = 100
-    titleGui.Parent = PlayerGui
-
-    local title = Instance.new("TextLabel")
-    title.BackgroundTransparency = 1
-    title.AnchorPoint = Vector2.new(0.5, 0)
-    title.Position = UDim2.new(0.5, 0, 0, 6)
-    title.Size = UDim2.fromOffset(300, 30)
-    title.Font = Enum.Font.GothamBlack
-    title.TextSize = 18
-    title.TextStrokeTransparency = 0
-    title.RichText = true
-    title.Parent = titleGui
-
-    local TITLE_TEXT = "Xp Team Vip | Script Raft 101 Survival By Xp"
-    local COLORS = {}
-        for i = 1, 100 do
-            COLORS[i] = "#" .. Color3.fromHSV((i - 1) / 100, 1, 1):ToHex()
-        end
-    local lastShift = -1
-    RunService.RenderStepped:Connect(function()
-        local shift = math.floor(os.clock() * 40)
-        if shift == lastShift then return end
-        lastShift = shift
-        local parts = {}
-        local i = 0
-        for _, code in utf8.codes(TITLE_TEXT) do
-            i += 1
-            local color = COLORS[((i - 1) * 20 - shift) % #COLORS + 1]
-            parts[i] = '<font color="' .. color .. '">' .. utf8.char(code) .. '</font>'
-        end
-        title.Text = table.concat(parts)
-    end)
-end
-
-do
     local UIS = game:GetService("UserInputService")
 
     local floatGui = Instance.new("ScreenGui")
@@ -896,6 +856,24 @@ end
 
 do
     local ESP_GREEN = Color3.fromRGB(0, 255, 0)
+    local CHASE_SPEED = 0.25
+    local CHASE_COLORS = {}
+    for i = 1, 100 do
+        CHASE_COLORS[i] = Color3.fromHSV((i - 1) / 100, 1, 1)
+    end
+    local function chaseTri(t)
+        local f = t % 1
+        return f < 0.5 and f * 2 or (1 - f) * 2
+    end
+    local function chaseColorFrom(v)
+        local idx = math.clamp(math.floor(v * 99 + 0.5) + 1, 1, 100)
+        return CHASE_COLORS[idx]
+    end
+    local chaseLineKeys = {}
+    for k = 0, 19 do
+        chaseLineKeys[k + 1] = ColorSequenceKeypoint.new(k / 19, chaseColorFrom(k / 19))
+    end
+    local CHASE_LINE_SEQUENCE = ColorSequence.new(chaseLineKeys)
     local espLines = {}
     local espHolo = {}
     local espGui = nil
@@ -920,8 +898,11 @@ do
         line.BorderSizePixel = 0
         line.Visible = false
         line.AnchorPoint = Vector2.new(0.5, 0.5)
-        line.BackgroundColor3 = ESP_GREEN
+        line.BackgroundColor3 = Color3.new(1, 1, 1)
         line.Parent = espGetGui()
+        local lineGradient = Instance.new("UIGradient")
+        lineGradient.Color = CHASE_LINE_SEQUENCE
+        lineGradient.Parent = line
         espLines[model] = line
         return line
     end
@@ -950,6 +931,10 @@ do
         local cf = model:GetBoundingBox()
         local rp = cam:WorldToViewportPoint(cf.Position)
         local vs = cam.ViewportSize
+        local lineGradient = line:FindFirstChildOfClass("UIGradient")
+        if lineGradient then
+            lineGradient.Offset = Vector2.new(chaseTri(os.clock() * CHASE_SPEED) - 0.5, 0)
+        end
         if rp.Z > 0 then
             local ax, ay = vs.X / 2, 0
             local bx, by = rp.X, rp.Y
@@ -961,6 +946,16 @@ do
         else
             line.Visible = false
         end
+    end
+
+    local function espHoloChase(model)
+        local h = espHolo[model]
+        if not h then return end
+        local cf = getCFrameOf(model)
+        local y = cf and cf.Position.Y or 0
+        local c = chaseColorFrom(chaseTri(os.clock() * CHASE_SPEED + y * 0.02))
+        h.FillColor = c
+        h.OutlineColor = c
     end
 
     local function espStep()
@@ -977,6 +972,7 @@ do
                     if root then
                         alive[model] = true
                         espHoloSet(model, true)
+                        espHoloChase(model)
                         espDrawLine(model, cam)
                     end
                 end
