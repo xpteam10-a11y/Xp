@@ -826,7 +826,12 @@ do
                             local back = -troot.CFrame.LookVector
                             angle = math.atan2(back.Z, back.X)
                         elseif hadTarget then
-                            break
+                            local hBack = hrpOfMe()
+                            if hBack then
+                                hBack.CFrame = originCF
+                            end
+                            hadTarget = false
+                            angle = 0
                         end
                     end
                     if target then
@@ -846,10 +851,9 @@ do
                 end
 
                 local hrpEnd = hrpOfMe()
-                if hrpEnd then
+                if hadTarget and hrpEnd then
                     hrpEnd.CFrame = originCF
                 end
-                teleKillOn = false
                 teleKillRunning = false
             end)
         end
