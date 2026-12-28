@@ -688,7 +688,48 @@ do
         end
     end
 
-    addFloatingButton("Cầm Lên Tay All Súng", UDim2.new(1, -128, 0, 92), function() return autoGunOn end, setAutoGun)
+    local FRT_DISTANCE = 4
+    local frtOn = false
+    local frtRunning = false
+
+    local function frtFind()
+        local debris = Workspace:FindFirstChild("_Debris")
+        local npcs = debris and debris:FindFirstChild("NPCs")
+        local model = npcs and npcs:FindFirstChild("FRT")
+        if model and model:IsA("Model") then return model end
+        return nil
+    end
+
+    local function frtStep()
+        local model = frtFind()
+        if not model then return end
+        if not model:FindFirstChildOfClass("Humanoid") then return end
+        local hrp = hrpOfMe()
+        if not hrp then return end
+        local look = hrp.CFrame.LookVector
+        local flat = Vector3.new(look.X, 0, look.Z)
+        if flat.Magnitude < 0.01 then return end
+        flat = flat.Unit
+        local frontPos = hrp.Position + flat * FRT_DISTANCE
+        model:PivotTo(CFrame.lookAt(frontPos, frontPos + flat))
+    end
+
+    local function setFrt(state)
+        frtOn = state == true
+        if frtOn and not frtRunning then
+            frtRunning = true
+            task.spawn(function()
+                while frtOn do
+                    pcall(frtStep)
+                    task.wait(0.03)
+                end
+                frtRunning = false
+            end)
+        end
+    end
+
+    addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 92), function() return frtOn end, setFrt)
+    addFloatingButton("Cầm Lên Tay All Súng", UDim2.new(1, -128, 0, 139), function() return autoGunOn end, setAutoGun)
 end
 
 do
@@ -881,20 +922,6 @@ end
 
 do
     local ESP_GREEN = Color3.fromRGB(0, 255, 0)
-    local CHASE_SPEED = 0.25
-    local CHASE_COLORS = {}
-    for i = 1, 100 do
-        CHASE_COLORS[i] = Color3.fromHSV((i - 1) / 100, 1, 1)
-    end
-    local function chaseColorFrom(v)
-        local idx = math.clamp(math.floor(v * 99 + 0.5) + 1, 1, 100)
-        return CHASE_COLORS[idx]
-    end
-    local chaseLineKeys = {}
-    for k = 0, 19 do
-        chaseLineKeys[k + 1] = ColorSequenceKeypoint.new(k / 19, chaseColorFrom(k / 19))
-    end
-    local CHASE_LINE_SEQUENCE = ColorSequence.new(chaseLineKeys)
     local espLines = {}
     local espHolo = {}
     local espGui = nil
@@ -919,11 +946,8 @@ do
         line.BorderSizePixel = 0
         line.Visible = false
         line.AnchorPoint = Vector2.new(0.5, 0.5)
-        line.BackgroundColor3 = Color3.new(1, 1, 1)
+        line.BackgroundColor3 = ESP_GREEN
         line.Parent = espGetGui()
-        local lineGradient = Instance.new("UIGradient")
-        lineGradient.Color = CHASE_LINE_SEQUENCE
-        lineGradient.Parent = line
         espLines[model] = line
         return line
     end
@@ -952,10 +976,6 @@ do
         local cf = model:GetBoundingBox()
         local rp = cam:WorldToViewportPoint(cf.Position)
         local vs = cam.ViewportSize
-        local lineGradient = line:FindFirstChildOfClass("UIGradient")
-        if lineGradient then
-            lineGradient.Offset = Vector2.new(-((os.clock() * CHASE_SPEED) % 1), 0)
-        end
         if rp.Z > 0 then
             local ax, ay = vs.X / 2, 0
             local bx, by = rp.X, rp.Y
@@ -967,16 +987,6 @@ do
         else
             line.Visible = false
         end
-    end
-
-    local function espHoloChase(model)
-        local h = espHolo[model]
-        if not h then return end
-        local cf = getCFrameOf(model)
-        local y = cf and cf.Position.Y or 0
-        local c = chaseColorFrom((y * 0.02 - os.clock() * CHASE_SPEED) % 1)
-        h.FillColor = c
-        h.OutlineColor = c
     end
 
     local function espStep()
@@ -993,7 +1003,6 @@ do
                     if root then
                         alive[model] = true
                         espHoloSet(model, true)
-                        espHoloChase(model)
                         espDrawLine(model, cam)
                     end
                 end
