@@ -42,8 +42,11 @@ do
     title.RichText = true
     title.Parent = titleGui
 
-    local TITLE_TEXT = "ˣᵖ ᵀᵉᵃᵐ ⱽᵖ"
-    local COLORS = { "#FF0000", "#FF7F00", "#FFFF00", "#00FF00", "#00FFFF", "#0000FF", "#8B00FF" }
+    local TITLE_TEXT = "Xp Team Vip"
+    local COLORS = {}
+        for i = 1, 200 do
+            COLORS[i] = "#" .. Color3.fromHSV((i - 1) / 200, 1, 1):ToHex()
+        end
     local lastShift = -1
     RunService.RenderStepped:Connect(function()
         local shift = math.floor(os.clock() * 8)
