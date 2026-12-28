@@ -768,7 +768,7 @@ do
     end
 
     addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 48), function() return frtOn end, setFrt)
-    local TELE_KILL_RANGE = 200
+    local TELE_KILL_RANGE = 400
     local TELE_KILL_RADIUS = 4
     local TELE_KILL_SPEED = 1440
     local teleKillOn = false
@@ -825,6 +825,7 @@ do
                             local troot = teleKillRoot(target)
                             local back = -troot.CFrame.LookVector
                             angle = math.atan2(back.Z, back.X)
+                            last = os.clock()
                         elseif hadTarget then
                             local hBack = hrpOfMe()
                             if hBack then
