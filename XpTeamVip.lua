@@ -783,7 +783,7 @@ do
         local npcs = debris and debris:FindFirstChild("NPCs")
         if not npcs then return nil end
         local best, bestDist = nil, math.huge
-        for _, mob in ipairs(npcs:GetChildren()) do
+        for _, mob in ipairs(npcs:GetDescendants()) do
             if mob:IsA("Model") and frtIsAlive(mob) then
                 local root = teleKillRoot(mob)
                 if root then
