@@ -152,6 +152,72 @@ local function drawHolo(p, time)
 	end
 end
 
+local vip = addWord("Xp Team Vip", {0.75, 0.65, 0.35, 0.65, 0.6, 0.6, 0.95, 0.35, 0.75, 0.3, 0.65})
+
+local function drawTitle(time)
+	local p = math.clamp(time / 1.6, 0, 1)
+	local e = p * p * (3 - 2 * p)
+	local spin, flip, roll = (1 - e) * math.pi * 4, (1 - e) * math.pi * 2, (1 - e) * math.pi * 2
+	local s = math.min(vw * 0.8 / 6.6, vh * 0.16)
+	local centerY = cy + (vh * 0.14 - cy) * e
+
+	for _, letter in ipairs(vip) do
+		local hue = math.floor(((letter.offset * 0.15 - time * 0.8) % 1) * 100) / 100
+		local color = Color3.fromHSV(hue, 0.75, 1)
+		for depth, layer in ipairs(letter.layers) do
+			local x, y, z = letter.offset, 0, (depth - 1) * 0.045
+			x, z = x * math.cos(spin) - z * math.sin(spin), x * math.sin(spin) + z * math.cos(spin)
+			y, z = y * math.cos(flip) - z * math.sin(flip), y * math.sin(flip) + z * math.cos(flip)
+			x, y = x * math.cos(roll) - y * math.sin(roll), x * math.sin(roll) + y * math.cos(roll)
+			local f = 1 / (1 + z / 7)
+			layer.label.Position = UDim2.fromOffset(cx + x * s * f, centerY + y * s * f + (depth - 1) * 1.5)
+			layer.label.Rotation = math.deg(roll)
+			layer.scale.Scale = s * f / 100
+			layer.label.TextColor3 = depth == 1 and color:Lerp(white, 0.3) or color:Lerp(Color3.new(0, 0, 0), depth * 0.11)
+			layer.label.TextTransparency = 0
+			if depth == 1 then
+				layer.label.UIStroke.Color = color
+				layer.label.UIStroke.Transparency = 0.35
+			end
+		end
+	end
+end
+
+local leftNames = {
+	"Auto Gun On",
+	"Auto Eat On",
+	"Kill Aura On",
+	"Esp Line On",
+	"Esp Hologram On",
+	"Speed On",
+	"Night Vision On",
+	"Jumping in the air On",
+}
+
+local rightNames = {
+	"Kích hoạt floating",
+	"Tele Farm Fire Kích hoạt",
+	"Tele Farm Compression Kích hoạt",
+	"Fly Air No Clip Kích hoạt",
+	"Farm Seashell Kích hoạt",
+	"Auto Chest Kích hoạt",
+	"Auto All Gun Kích hoạt",
+}
+
+local items = {}
+
+local function addColumn(names, x)
+	for row, name in ipairs(names) do
+		local label = new("TextLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.44, 0.065), BackgroundColor3 = Color3.fromRGB(14, 14, 34), BackgroundTransparency = 1, BorderSizePixel = 0, Font = Enum.Font.GothamBold, Text = name, TextScaled = true, TextColor3 = white, TextTransparency = 1, ZIndex = 16}, root)
+		new("UICorner", {CornerRadius = UDim.new(0.3, 0)}, label)
+		local stroke = new("UIStroke", {ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = white, Thickness = 1.5, Transparency = 1}, label)
+		table.insert(items, {label = label, stroke = stroke, x = x, y = 0.3 + (row - 1) * 0.085})
+	end
+end
+
+addColumn(leftNames, 0.27)
+addColumn(rightNames, 0.73)
+
 local flash = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = white, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 20}, root)
 
 local sound
@@ -163,7 +229,7 @@ end
 local start = os.clock()
 local elapsed = 0
 
-while elapsed < 7 do
+while elapsed < 13 do
 	local burst = 1 - (1 - math.clamp(elapsed, 0, 1)) ^ 4
 	local reach = math.max(vw, vh) * 0.6
 
@@ -188,16 +254,33 @@ while elapsed < 7 do
 	elseif elapsed >= 3 and elapsed < 4 then
 		drawWord(full, 2, 0, 1, 1)
 		drawWord(short, elapsed - 2.7, 0, 1.5 + (elapsed - 3) * 0.08, 0)
-	elseif elapsed >= 4 then
+	elseif elapsed >= 4 and elapsed < 7 then
 		drawWord(full, 2, 0, 1, 1)
 		drawWord(short, 2, 0, 1, 1)
 		drawHolo(math.clamp((elapsed - 4) / 3, 0, 1), elapsed)
+	elseif elapsed >= 7 then
+		for _, part in ipairs(holo) do
+			part.line.BackgroundTransparency = 1
+		end
+		drawTitle(elapsed - 7)
+
+		for i, item in ipairs(items) do
+			local appear = math.clamp((elapsed - 8.4 - (i - 1) * 0.16) / 0.35, 0, 1)
+			local slide = (1 - appear) ^ 2 * (item.x < 0.5 and -0.3 or 0.3)
+			local color = Color3.fromHSV((i / 15 - elapsed * 0.5) % 1, 0.7, 1)
+			item.label.Position = UDim2.fromScale(item.x + slide, item.y)
+			item.label.TextColor3 = color:Lerp(white, 0.35)
+			item.label.TextTransparency = 1 - appear
+			item.label.BackgroundTransparency = 1 - appear * 0.65
+			item.stroke.Color = color
+			item.stroke.Transparency = 1 - appear * 0.8
+		end
 	end
 
-	local hit = elapsed >= 4 and 4 or elapsed >= 3 and 3 or 1
+	local hit = elapsed >= 7 and 7 or elapsed >= 4 and 4 or elapsed >= 3 and 3 or 1
 	flash.BackgroundTransparency = elapsed >= hit and math.clamp(0.3 + (elapsed - hit) * 3, 0, 1) or 1
 
-	local fade = math.clamp((elapsed - 6.6) / 0.4, 0, 1)
+	local fade = math.clamp((elapsed - 12.4) / 0.6, 0, 1)
 	root.GroupTransparency = fade
 	if sound then
 		sound.Volume = 1 - fade
