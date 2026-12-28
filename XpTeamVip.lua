@@ -1135,7 +1135,7 @@ do
                     local name = nil
                     if string.find(child.Name, "Spear", 1, true) then
                         name = "SpearHit"
-                    elseif string.find(child.Name, "Sword", 1, true) or string.find(child.Name, "Scythe", 1, true) or string.find(child.Name, "Trident", 1, true) or string.find(child.Name, "Cutlass", 1, true) or string.find(child.Name, "Monk Staff", 1, true) then
+                    elseif string.find(child.Name, "Sword", 1, true) or string.find(child.Name, "Scythe", 1, true) or string.find(child.Name, "Trident", 1, true) or string.find(child.Name, "Cutlass", 1, true) or string.find(child.Name, "Monk Staff", 1, true) or string.find(child.Name, "Mace", 1, true) then
                         name = "SwordHit"
                     elseif string.find(child.Name, "Axe", 1, true) then
                         name = "AxeHit"
@@ -1169,7 +1169,7 @@ do
         if holdingSword then
             for _, swordTool in ipairs(character:GetChildren()) do
                 local swordRemote = swordTool:IsA("Tool") and swordTool:FindFirstChild("Remote")
-                if swordRemote and swordRemote:IsA("RemoteEvent") and (string.find(swordTool.Name, "Sword", 1, true) or string.find(swordTool.Name, "Scythe", 1, true) or string.find(swordTool.Name, "Trident", 1, true) or string.find(swordTool.Name, "Cutlass", 1, true) or string.find(swordTool.Name, "Monk Staff", 1, true)) then
+                if swordRemote and swordRemote:IsA("RemoteEvent") and (string.find(swordTool.Name, "Sword", 1, true) or string.find(swordTool.Name, "Scythe", 1, true) or string.find(swordTool.Name, "Trident", 1, true) or string.find(swordTool.Name, "Cutlass", 1, true) or string.find(swordTool.Name, "Monk Staff", 1, true) or string.find(swordTool.Name, "Mace", 1, true)) then
                     pcall(function()
                         swordRemote:FireServer("Attack")
                     end)
