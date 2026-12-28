@@ -768,7 +768,6 @@ do
     end
 
     addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 48), function() return frtOn end, setFrt)
-    local TELE_KILL_RANGE = 400
     local TELE_KILL_RADIUS = 4
     local TELE_KILL_SPEED = 1440
     local teleKillOn = false
@@ -788,7 +787,7 @@ do
                 local root = teleKillRoot(mob)
                 if root then
                     local d = (root.Position - originPos).Magnitude
-                    if d <= TELE_KILL_RANGE and d < bestDist then
+                    if d < bestDist then
                         best, bestDist = mob, d
                     end
                 end
