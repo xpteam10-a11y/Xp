@@ -768,8 +768,8 @@ do
     end
 
     addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 48), function() return frtOn end, setFrt)
-    local TELE_KILL_RADIUS = 8
-    local TELE_KILL_SPEED = 1440
+    local TELE_KILL_RADIUS = 15
+    local TELE_KILL_SPEED = 2880
     local teleKillOn = false
     local teleKillSession = 0
 
