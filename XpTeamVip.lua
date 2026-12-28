@@ -765,6 +765,27 @@ do
         return bestRoot
     end
 
+    local function spawnTracer(fromPos, toPos)
+        local delta = toPos - fromPos
+        local dist = delta.Magnitude
+        if dist < 0.1 then return end
+        local tracer = Instance.new("Part")
+        tracer.Name = "XpTracer"
+        tracer.Anchored = true
+        tracer.CanCollide = false
+        tracer.CanQuery = false
+        tracer.CanTouch = false
+        tracer.CastShadow = false
+        tracer.Material = Enum.Material.Neon
+        tracer.Color = Color3.fromRGB(255, 220, 90)
+        tracer.Size = Vector3.new(0.12, 0.12, dist)
+        tracer.CFrame = CFrame.lookAt(fromPos + delta * 0.5, toPos)
+        tracer.Parent = Workspace
+        task.delay(0.12, function()
+            if tracer.Parent then tracer:Destroy() end
+        end)
+    end
+
     local function autoShootStep()
         local character = LocalPlayer.Character
         local hum = character and character:FindFirstChildOfClass("Humanoid")
@@ -778,6 +799,8 @@ do
 
         local target = #weapons > 0 and autoShootTarget()
         if not target then return end
+        local myHrp = hrpOfMe()
+        local muzzle = myHrp and (myHrp.Position + Vector3.new(0, 1.5, 0))
         for _, weapon in ipairs(weapons) do
             local remote = weapon:FindFirstChild("MouseEvent")
             if weapon.Name == "Shinobi Magic Scroll" then
@@ -791,6 +814,7 @@ do
                     pcall(function()
                         spellRemote:FireServer(table.unpack(args))
                     end)
+                    if muzzle then spawnTracer(muzzle, target.Position) end
                 end
             elseif remote then
                 local args = {
@@ -801,6 +825,7 @@ do
                 pcall(function()
                     remote:FireServer(table.unpack(args))
                 end)
+                if muzzle then spawnTracer(muzzle, target.Position) end
             end
         end
     end
@@ -860,10 +885,6 @@ do
     local CHASE_COLORS = {}
     for i = 1, 100 do
         CHASE_COLORS[i] = Color3.fromHSV((i - 1) / 100, 1, 1)
-    end
-    local function chaseTri(t)
-        local f = t % 1
-        return f < 0.5 and f * 2 or (1 - f) * 2
     end
     local function chaseColorFrom(v)
         local idx = math.clamp(math.floor(v * 99 + 0.5) + 1, 1, 100)
@@ -933,7 +954,7 @@ do
         local vs = cam.ViewportSize
         local lineGradient = line:FindFirstChildOfClass("UIGradient")
         if lineGradient then
-            lineGradient.Offset = Vector2.new(chaseTri(os.clock() * CHASE_SPEED) - 0.5, 0)
+            lineGradient.Offset = Vector2.new(-((os.clock() * CHASE_SPEED) % 1), 0)
         end
         if rp.Z > 0 then
             local ax, ay = vs.X / 2, 0
@@ -953,7 +974,7 @@ do
         if not h then return end
         local cf = getCFrameOf(model)
         local y = cf and cf.Position.Y or 0
-        local c = chaseColorFrom(chaseTri(os.clock() * CHASE_SPEED + y * 0.02))
+        local c = chaseColorFrom((y * 0.02 - os.clock() * CHASE_SPEED) % 1)
         h.FillColor = c
         h.OutlineColor = c
     end
