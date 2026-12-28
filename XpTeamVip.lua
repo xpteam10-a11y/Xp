@@ -772,7 +772,7 @@ do
     local TELE_KILL_RADIUS = 4
     local TELE_KILL_SPEED = 1440
     local teleKillOn = false
-    local teleKillRunning = false
+    local teleKillSession = 0
 
     local function teleKillRoot(mob)
         return mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart or mob:FindFirstChildWhichIsA("BasePart")
@@ -799,13 +799,13 @@ do
 
     local function setTeleKill(state)
         teleKillOn = state == true
-        if teleKillOn and not teleKillRunning then
-            teleKillRunning = true
+        if teleKillOn then
+            teleKillSession += 1
+            local session = teleKillSession
             task.spawn(function()
                 local startHrp = hrpOfMe()
                 if not startHrp then
                     teleKillOn = false
-                    teleKillRunning = false
                     return
                 end
                 local originCF = startHrp.CFrame
@@ -815,7 +815,7 @@ do
                 local last = os.clock()
 
                 local hadTarget = false
-                while teleKillOn do
+                while teleKillOn and session == teleKillSession do
                     local hrp = hrpOfMe()
                     if not hrp then break end
                     if not (target and frtIsAlive(target) and teleKillRoot(target)) then
@@ -851,10 +851,9 @@ do
                 end
 
                 local hrpEnd = hrpOfMe()
-                if hadTarget and hrpEnd then
+                if session == teleKillSession and hadTarget and hrpEnd then
                     hrpEnd.CFrame = originCF
                 end
-                teleKillRunning = false
             end)
         end
     end
