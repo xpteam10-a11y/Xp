@@ -37,12 +37,12 @@ do
     title.Position = UDim2.new(0.5, 0, 0, 6)
     title.Size = UDim2.fromOffset(300, 30)
     title.Font = Enum.Font.GothamBlack
-    title.TextSize = 24
+    title.TextSize = 18
     title.TextStrokeTransparency = 0
     title.RichText = true
     title.Parent = titleGui
 
-    local TITLE_TEXT = "Xp Team Vip"
+    local TITLE_TEXT = "Xp Team Vip | Script Raft 101 Survival By Xp"
     local COLORS = {}
         for i = 1, 100 do
             COLORS[i] = "#" .. Color3.fromHSV((i - 1) / 100, 1, 1):ToHex()
