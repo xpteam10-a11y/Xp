@@ -41,8 +41,7 @@ local function circle(z, color, alpha, target)
 	return frame
 end
 
-local root = new("CanvasGroup", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(22, 10, 52), BorderSizePixel = 0}, gui)
-new("Frame", {Position = UDim2.new(-1, 0, -1, 0), Size = UDim2.new(3, 0, 3, 0), BackgroundColor3 = Color3.fromRGB(22, 10, 52), BorderSizePixel = 0, ZIndex = 0}, root)
+local root = new("CanvasGroup", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0}, gui)
 
 RunService.RenderStepped:Wait()
 
@@ -52,14 +51,14 @@ local diag = math.sqrt(vw * vw + vh * vh)
 local unit = math.clamp(math.min(vw, vh) / 400, 0.6, 3)
 
 local nebula = {}
-for i = 1, 14 do
+for i = 1, 0 do
 	local cloud = circle(1, Color3.fromHSV(0.62 + i / 14 * 0.22, 0.8, 1), 0.975, root)
 	cloud.Position = UDim2.fromOffset(cx, cy)
 	nebula[i] = cloud
 end
 
 local stars = {}
-for i = 1, 160 do
+for i = 1, 0 do
 	local radius = math.random() ^ 0.7
 	stars[i] = {
 		dot = circle(2, Color3.fromHSV(0.5 + math.random() * 0.35, math.random() * 0.6, 1), 0, root),
