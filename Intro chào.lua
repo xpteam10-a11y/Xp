@@ -7,15 +7,15 @@ local parent = gethui and gethui() or game:GetService("CoreGui")
 local white = Color3.new(1, 1, 1)
 
 local features = {
-	"Kill Aura On",
-	"Auto Eat On",
-	"Auto Rowing On",
-	"Auto Gun On",
-	"Esp Line On",
-	"Esp Hologram On",
-	"Speed On",
-	"Jumping Air On",
-	"Night Vision On",
+	"Kill Aura",
+	"Auto Eat",
+	"Auto Rowing",
+	"Auto Gun",
+	"Esp Line",
+	"Esp Hologram",
+	"Speed",
+	"Jumping Air",
+	"Night Vision",
 }
 
 local gui = Instance.new("ScreenGui")
@@ -122,11 +122,13 @@ for i, name in ipairs(features) do
 	new("UICorner", {CornerRadius = UDim.new(0, 8)}, row)
 	local stroke = new("UIStroke", {Color = white, Thickness = 2, Transparency = 1}, row)
 	local gradient = new("UIGradient", {}, stroke)
-	local label = new("TextLabel", {Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -14, 1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, Text = name, TextSize = 16, TextColor3 = white, TextXAlignment = Enum.TextXAlignment.Left}, row)
-	local dot = circle(2, white, 0, row)
-	dot.Position = UDim2.new(1, -18, 0.5, 0)
-	dot.Size = UDim2.fromOffset(10, 10)
-	rows[i] = {frame = row, label = label, dot = dot, stroke = stroke, gradient = gradient}
+	local label = new("TextLabel", {Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -70, 1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, Text = name, TextSize = 16, TextColor3 = white, TextXAlignment = Enum.TextXAlignment.Left}, row)
+	local track = new("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(42, 20), BackgroundColor3 = Color3.fromRGB(70, 70, 90), BorderSizePixel = 0}, row)
+	new("UICorner", {CornerRadius = UDim.new(1, 0)}, track)
+	local knob = circle(2, white, 0, track)
+	knob.Position = UDim2.new(0, 10, 0.5, 0)
+	knob.Size = UDim2.fromOffset(16, 16)
+	rows[i] = {frame = row, label = label, track = track, knob = knob, stroke = stroke, gradient = gradient}
 end
 
 local flash = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = white, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 20}, root)
@@ -176,7 +178,11 @@ while elapsed < 8 do
 			row.frame.Position = UDim2.fromOffset((1 - appear) ^ 2 * 120, 46 + (i - 1) * 36)
 			row.frame.GroupTransparency = 1 - appear
 			row.label.TextColor3 = color:Lerp(white, 0.5)
-			row.dot.BackgroundColor3 = color
+
+			local slide = math.clamp((elapsed - 4.3 - (i - 1) * 0.2) / 0.25, 0, 1)
+			slide = slide * slide * (3 - 2 * slide)
+			row.knob.Position = UDim2.new(0, 10 + 22 * slide, 0.5, 0)
+			row.track.BackgroundColor3 = Color3.fromRGB(70, 70, 90):Lerp(color, slide)
 
 			local keys = {}
 			for k = 0, 10 do
