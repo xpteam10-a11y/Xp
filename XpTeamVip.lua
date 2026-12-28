@@ -44,8 +44,8 @@ do
 
     local TITLE_TEXT = "Xp Team Vip"
     local COLORS = {}
-        for i = 1, 200 do
-            COLORS[i] = "#" .. Color3.fromHSV((i - 1) / 200, 1, 1):ToHex()
+        for i = 1, 100 do
+            COLORS[i] = "#" .. Color3.fromHSV((i - 1) / 100, 1, 1):ToHex()
         end
     local lastShift = -1
     RunService.RenderStepped:Connect(function()
