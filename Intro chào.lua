@@ -120,11 +120,13 @@ local rows = {}
 for i, name in ipairs(features) do
 	local row = new("CanvasGroup", {Position = UDim2.fromOffset(0, 46 + (i - 1) * 36), Size = UDim2.fromOffset(300, 30), BackgroundColor3 = Color3.fromRGB(20, 18, 45), BorderSizePixel = 0, GroupTransparency = 1}, panel)
 	new("UICorner", {CornerRadius = UDim.new(0, 8)}, row)
+	local stroke = new("UIStroke", {Color = white, Thickness = 2, Transparency = 1}, row)
+	local gradient = new("UIGradient", {}, stroke)
 	local label = new("TextLabel", {Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -14, 1, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, Text = name, TextSize = 16, TextColor3 = white, TextXAlignment = Enum.TextXAlignment.Left}, row)
 	local dot = circle(2, white, 0, row)
 	dot.Position = UDim2.new(1, -18, 0.5, 0)
 	dot.Size = UDim2.fromOffset(10, 10)
-	rows[i] = {frame = row, label = label, dot = dot}
+	rows[i] = {frame = row, label = label, dot = dot, stroke = stroke, gradient = gradient}
 end
 
 local flash = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = white, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 20}, root)
@@ -175,6 +177,14 @@ while elapsed < 8 do
 			row.frame.GroupTransparency = 1 - appear
 			row.label.TextColor3 = color:Lerp(white, 0.5)
 			row.dot.BackgroundColor3 = color
+
+			local keys = {}
+			for k = 0, 10 do
+				local hue = math.floor(((k / 10 + i / 9 - elapsed * 0.9) % 1) * 100) / 100
+				keys[k + 1] = ColorSequenceKeypoint.new(k / 10, Color3.fromHSV(hue, 1, 1))
+			end
+			row.gradient.Color = ColorSequence.new(keys)
+			row.stroke.Transparency = 1 - appear
 		end
 	end
 
