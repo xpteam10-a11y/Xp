@@ -47,6 +47,8 @@ RunService.RenderStepped:Wait()
 
 local vw, vh = root.AbsoluteSize.X, root.AbsoluteSize.Y
 local cx, cy = vw / 2, vh / 2
+local diag = math.sqrt(vw * vw + vh * vh)
+local unit = math.clamp(math.min(vw, vh) / 400, 0.6, 3)
 
 local nebula = {}
 for i = 1, 14 do
@@ -62,7 +64,7 @@ for i = 1, 160 do
 		dot = circle(2, Color3.fromHSV(0.5 + math.random() * 0.35, math.random() * 0.6, 1), 0, root),
 		radius = radius,
 		angle = (i % 3) * math.pi * 2 / 3 + radius * 5 + (math.random() - 0.5) * 0.7,
-		size = math.random(1, 4),
+		size = math.max(1, math.floor(math.random(1, 4) * unit + 0.5)),
 		phase = math.random() * 6,
 	}
 end
@@ -144,11 +146,11 @@ local elapsed = 0
 
 while elapsed < 9 do
 	local burst = 1 - (1 - math.clamp(elapsed, 0, 1)) ^ 4
-	local reach = math.max(vw, vh) * 0.6
+	local reach = diag * 0.65
 
 	for i, cloud in ipairs(nebula) do
 		local d = i * reach * 0.11 * burst
-		cloud.Size = UDim2.fromOffset(d, d * 0.55)
+		cloud.Size = UDim2.fromOffset(d, d)
 		cloud.Rotation = -15 + elapsed * 4
 	end
 
