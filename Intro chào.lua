@@ -1,17 +1,13 @@
 local AUDIO_ID = 0
-local DURATION = 6
 
-local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local parent = gethui and gethui() or game:GetService("CoreGui")
 
-local cyan = Color3.fromRGB(37, 244, 238)
-local red = Color3.fromRGB(254, 44, 85)
 local white = Color3.new(1, 1, 1)
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "XpTeamVipLoading"
+gui.Name = "XpTeamGalaxyIntro"
 gui.DisplayOrder = 999
 gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
@@ -27,49 +23,90 @@ local function new(className, props, target)
 	return object
 end
 
-local root = new("CanvasGroup", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 6, 10), BorderSizePixel = 0}, gui)
-
-local holder = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(360, 400), BackgroundTransparency = 1}, root)
-
-RunService.RenderStepped:Wait()
-local fit = math.min(root.AbsoluteSize.X / 380, root.AbsoluteSize.Y / 420)
-local holderScale = new("UIScale", {Scale = 0}, holder)
-TweenService:Create(holderScale, TweenInfo.new(0.6, Enum.EasingStyle.Back), {Scale = fit}):Play()
-
-local function text(content, y, height, size, color, z)
-	return new("TextLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.new(1, 0, 0, height), BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, Text = content, TextSize = size, TextColor3 = color, ZIndex = z or 1}, holder)
+local function circle(z, color, alpha, target)
+	local frame = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = color, BackgroundTransparency = alpha, BorderSizePixel = 0, ZIndex = z}, target)
+	new("UICorner", {CornerRadius = UDim.new(1, 0)}, frame)
+	return frame
 end
 
-local ring = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 90), Size = UDim2.fromOffset(130, 130), BackgroundTransparency = 1}, holder)
-new("UICorner", {CornerRadius = UDim.new(1, 0)}, ring)
-local ringStroke = new("UIStroke", {Thickness = 7, Color = white}, ring)
-local ringGradient = new("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, cyan), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(130, 80, 255)), ColorSequenceKeypoint.new(1, red)})}, ringStroke)
+local root = new("CanvasGroup", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(4, 3, 14), BorderSizePixel = 0}, gui)
 
-local logo = text("XP", 90, 80, 52, white, 2)
+RunService.RenderStepped:Wait()
 
-local titleCyan = text("XP TEAM VIP", 205, 50, 42, cyan, 1)
-local titleRed = text("XP TEAM VIP", 205, 50, 42, red, 2)
-local title = text("XP TEAM VIP", 205, 50, 42, white, 3)
+local vw, vh = root.AbsoluteSize.X, root.AbsoluteSize.Y
+local cx, cy = vw / 2, vh / 2
 
-local caption = text("", 255, 30, 17, Color3.fromRGB(210, 210, 225))
+local nebula = {}
+for i = 1, 14 do
+	local cloud = circle(1, Color3.fromHSV(0.62 + i / 14 * 0.22, 0.8, 1), 0.975, root)
+	cloud.Position = UDim2.fromOffset(cx, cy)
+	nebula[i] = cloud
+end
 
-local barBack = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 305), Size = UDim2.fromOffset(300, 10), BackgroundColor3 = Color3.fromRGB(35, 35, 48), BorderSizePixel = 0}, holder)
-new("UICorner", {CornerRadius = UDim.new(1, 0)}, barBack)
-local barFill = new("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = white, BorderSizePixel = 0}, barBack)
-new("UICorner", {CornerRadius = UDim.new(1, 0)}, barFill)
-new("UIGradient", {Color = ColorSequence.new(cyan, red)}, barFill)
+local stars = {}
+for i = 1, 160 do
+	local radius = math.random() ^ 0.7
+	stars[i] = {
+		dot = circle(2, Color3.fromHSV(0.5 + math.random() * 0.35, math.random() * 0.6, 1), 0, root),
+		radius = radius,
+		angle = (i % 3) * math.pi * 2 / 3 + radius * 5 + (math.random() - 0.5) * 0.7,
+		size = math.random(1, 4),
+		phase = math.random() * 6,
+	}
+end
 
-local percent = text("0%", 335, 24, 16, white)
-local footer = text("#XpTeamVip  •  #ScriptVip  •  #Delta", 380, 22, 13, Color3.fromRGB(130, 130, 150))
+local size = math.min(vw * 0.8 / 4.6, vh * 0.28)
+local letters = {}
 
-local flash = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = white, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 10}, root)
+local function addWord(word, widths)
+	local total = 0
+	for _, width in ipairs(widths) do
+		total = total + width
+	end
+	local cursor = -total / 2
+	local list = {}
+	for i = 1, #word do
+		local letter = {offset = cursor + widths[i] / 2, index = i, layers = {}}
+		cursor = cursor + widths[i]
+		for depth = 6, 1, -1 do
+			local label = new("TextLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(130, 130), BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, Text = word:sub(i, i), TextSize = 100, TextTransparency = 1, ZIndex = 10 - depth}, root)
+			letter.layers[depth] = {label = label, scale = new("UIScale", {}, label)}
+		end
+		new("UIStroke", {Color = white, Thickness = 1.5, Transparency = 1}, letter.layers[1].label)
+		table.insert(list, letter)
+	end
+	table.insert(letters, list)
+	return list
+end
 
-local captions = {
-	"🔥 SCRIPT VIP CHO DELTA",
-	"⚡ MƯỢT • NHANH • GỌN",
-	"💎 ĐẲNG CẤP XP TEAM",
-	"🚀 SẴN SÀNG TRẢI NGHIỆM",
-}
+local full = addWord("Xp Team", {0.75, 0.65, 0.35, 0.65, 0.6, 0.6, 0.95})
+local short = addWord("Xp", {0.75, 0.65})
+
+local function drawWord(list, time, angle, zoom, alpha)
+	for _, letter in ipairs(list) do
+		local appear = math.clamp((time - letter.index * 0.07) / 0.4, 0, 1)
+		local hue = math.floor(((letter.offset * 0.18 - time * 0.9) % 1) * 100) / 100
+		local color = Color3.fromHSV(hue, 0.75, 1)
+		local x = letter.offset * size * zoom
+		local rise = (1 - appear) ^ 2 * size
+		for depth, layer in ipairs(letter.layers) do
+			local z = x * math.sin(angle) + (depth - 1) * size * 0.035 * math.cos(angle)
+			local f = 1 / (1 + z / (size * 7))
+			local px = x * math.cos(angle) - (depth - 1) * size * 0.035 * math.sin(angle)
+			local hidden = math.max(alpha, 1 - appear)
+			layer.label.Position = UDim2.fromOffset(cx + px * f, cy + (rise + (depth - 1) * 2) * f)
+			layer.scale.Scale = size * zoom * f / 100
+			layer.label.TextColor3 = depth == 1 and color:Lerp(white, 0.3) or color:Lerp(Color3.new(0, 0, 0), depth * 0.11)
+			layer.label.TextTransparency = hidden
+			if depth == 1 then
+				layer.label.UIStroke.Color = color
+				layer.label.UIStroke.Transparency = math.max(hidden, 0.35)
+			end
+		end
+	end
+end
+
+local flash = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = white, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 20}, root)
 
 local sound
 if AUDIO_ID ~= 0 then
@@ -79,33 +116,38 @@ end
 
 local start = os.clock()
 local elapsed = 0
-local lastIndex = 0
 
-while elapsed < DURATION do
-	local progress = math.clamp(elapsed / (DURATION - 0.8), 0, 1)
-	local index = math.min(math.floor(progress * #captions) + 1, #captions)
+while elapsed < 4 do
+	local burst = 1 - (1 - math.clamp(elapsed, 0, 1)) ^ 4
+	local reach = math.max(vw, vh) * 0.6
 
-	if index ~= lastIndex then
-		lastIndex = index
-		caption.Text = captions[index]
-		flash.BackgroundTransparency = 0.6
-		TweenService:Create(flash, TweenInfo.new(0.25), {BackgroundTransparency = 1}):Play()
+	for i, cloud in ipairs(nebula) do
+		local d = i * reach * 0.11 * burst
+		cloud.Size = UDim2.fromOffset(d, d * 0.55)
+		cloud.Rotation = -15 + elapsed * 4
 	end
 
-	local glitch = (elapsed % 1.2) < 0.18
-	local offset = glitch and math.random(4, 9) or 2
-	local jump = glitch and math.random(-3, 3) or 0
-	titleCyan.Position = UDim2.new(0.5, -offset, 0, 205 + jump)
-	titleRed.Position = UDim2.new(0.5, offset, 0, 205 - jump)
-	title.Position = UDim2.new(0.5, jump, 0, 205)
+	for _, star in ipairs(stars) do
+		local angle = star.angle + elapsed * (1.2 - star.radius * 0.7)
+		local r = star.radius * reach * burst
+		star.dot.Position = UDim2.fromOffset(cx + math.cos(angle) * r, cy + math.sin(angle) * r * 0.55)
+		star.dot.Size = UDim2.fromOffset(star.size, star.size)
+		star.dot.BackgroundTransparency = 0.1 + math.abs(math.sin(elapsed * 4 + star.phase)) * 0.6
+	end
 
-	ringGradient.Rotation = (elapsed * 360) % 360
-	logo.Rotation = math.sin(elapsed * 4) * 6
+	if elapsed >= 1 and elapsed < 3 then
+		local p = math.clamp((elapsed - 1) / 1.4, 0, 1)
+		local spin = (1 - p) ^ 3 * math.pi * 2 + math.sin(elapsed * 3) * 0.15
+		drawWord(full, elapsed - 1, spin, 1, math.clamp((elapsed - 2.8) / 0.2, 0, 1))
+	elseif elapsed >= 3 then
+		drawWord(full, 2, 0, 1, 1)
+		drawWord(short, elapsed - 2.7, 0, 1.5 + (elapsed - 3) * 0.08, 0)
+	end
 
-	barFill.Size = UDim2.fromScale(progress, 1)
-	percent.Text = progress < 1 and ("ĐANG TẢI " .. math.floor(progress * 100) .. "%") or "HOÀN TẤT ✔"
+	local hit = elapsed >= 3 and 3 or 1
+	flash.BackgroundTransparency = elapsed >= hit and math.clamp(0.3 + (elapsed - hit) * 3, 0, 1) or 1
 
-	local fade = math.clamp((elapsed - (DURATION - 0.5)) / 0.5, 0, 1)
+	local fade = math.clamp((elapsed - 3.6) / 0.4, 0, 1)
 	root.GroupTransparency = fade
 	if sound then
 		sound.Volume = 1 - fade
