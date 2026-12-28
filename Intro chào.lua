@@ -4,6 +4,7 @@ local DURATION = 5
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local Players = game:GetService("Players")
 local parent = gethui and gethui() or game:GetService("CoreGui")
 
 local gui = Instance.new("ScreenGui")
@@ -52,6 +53,39 @@ for i = 1, 100 do
 	bars[i] = bar
 end
 
+local holoLayers = {}
+for i = 8, 1, -1 do
+	local layer = createText("XIN CHÀO, " .. Players.LocalPlayer.DisplayName, 0.17, 0.09)
+	layer.TextColor3 = Color3.fromRGB(0, 255, 255):Lerp(Color3.fromRGB(0, 40, 120), (i - 1) / 7)
+	layer.TextTransparency = 1
+	layer.ZIndex = 10 - i
+	holoLayers[i] = layer
+end
+
+local ring = Instance.new("Frame")
+ring.AnchorPoint = Vector2.new(0.5, 0.5)
+ring.Position = UDim2.fromScale(0.5, 0.26)
+ring.Size = UDim2.fromScale(0.45, 0.035)
+ring.BackgroundTransparency = 1
+ring.Parent = background
+
+local ringCorner = Instance.new("UICorner")
+ringCorner.CornerRadius = UDim.new(1, 0)
+ringCorner.Parent = ring
+
+local ringStroke = Instance.new("UIStroke")
+ringStroke.Color = Color3.fromRGB(0, 255, 255)
+ringStroke.Thickness = 2
+ringStroke.Parent = ring
+
+local scanLine = Instance.new("Frame")
+scanLine.AnchorPoint = Vector2.new(0.5, 0.5)
+scanLine.Size = UDim2.new(0.6, 0, 0, 2)
+scanLine.BackgroundColor3 = Color3.fromRGB(150, 255, 255)
+scanLine.BorderSizePixel = 0
+scanLine.ZIndex = 11
+scanLine.Parent = background
+
 local sound
 if AUDIO_ID ~= 0 then
 	sound = Instance.new("Sound")
@@ -82,6 +116,23 @@ while elapsed < DURATION do
 	title.TextColor3 = Color3.fromHSV((elapsed * 0.6) % 1, 0.8, 1)
 	title.TextTransparency = fade
 	subtitle.TextTransparency = fade
+
+	local appear = math.clamp(elapsed / 0.8, 0, 1)
+	local sway = math.sin(elapsed * 2.5)
+	local flicker = math.random() < 0.06 and 0.45 or 0
+
+	for i, layer in ipairs(holoLayers) do
+		local depth = i - 1
+		local alpha = math.max(fade, 1 - appear, flicker)
+		layer.Position = UDim2.new(0.5, depth * sway * 2, 0.17, depth * 1.2)
+		layer.TextTransparency = i == 1 and alpha or 1 - (1 - alpha) * 0.55
+	end
+
+	ring.Size = UDim2.fromScale(0.45 * appear * (1 + math.sin(elapsed * 5) * 0.05), 0.035)
+	ringStroke.Transparency = fade
+	scanLine.Position = UDim2.fromScale(0.5, 0.12 + (elapsed * 0.9 % 1) * 0.14)
+	scanLine.BackgroundTransparency = math.max(fade, 0.35)
+
 	background.BackgroundTransparency = fade
 
 	if sound then
