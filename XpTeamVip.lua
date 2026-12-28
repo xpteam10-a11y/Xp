@@ -694,6 +694,19 @@ do
 
     local frtTarget = nil
 
+    local function frtIsAlive(mob)
+        if not (mob and mob.Parent) then return false end
+        local hum = mob:FindFirstChildOfClass("Humanoid")
+        if hum then return hum.Health > 0 end
+        local hp = mob:GetAttribute("Health") or mob:GetAttribute("HP")
+        if hp then return hp > 0 end
+        local nv = mob:FindFirstChild("Health") or mob:FindFirstChild("HP")
+        if nv and (nv:IsA("NumberValue") or nv:IsA("IntValue")) then
+            return nv.Value > 0
+        end
+        return true
+    end
+
     local function frtNearestMob()
         local hrp = hrpOfMe()
         local debris = Workspace:FindFirstChild("_Debris")
@@ -701,15 +714,12 @@ do
         if not (hrp and npcs) then return nil end
         local best, bestDist = nil, math.huge
         for _, mob in ipairs(npcs:GetChildren()) do
-            if mob:IsA("Model") then
-                local hum = mob:FindFirstChildOfClass("Humanoid")
-                if hum and hum.Health > 0 then
-                    local root = mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart or mob:FindFirstChildWhichIsA("BasePart")
-                    if root then
-                        local d = (root.Position - hrp.Position).Magnitude
-                        if d < bestDist then
-                            best, bestDist = mob, d
-                        end
+            if mob:IsA("Model") and frtIsAlive(mob) then
+                local root = mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart or mob:FindFirstChildWhichIsA("BasePart")
+                if root then
+                    local d = (root.Position - hrp.Position).Magnitude
+                    if d < bestDist then
+                        best, bestDist = mob, d
                     end
                 end
             end
@@ -718,8 +728,7 @@ do
     end
 
     local function frtStep()
-        local hum = frtTarget and frtTarget.Parent and frtTarget:FindFirstChildOfClass("Humanoid")
-        if not (hum and hum.Health > 0) then
+        if not (frtTarget and frtIsAlive(frtTarget)) then
             frtTarget = frtNearestMob()
             if not frtTarget then return end
         end
