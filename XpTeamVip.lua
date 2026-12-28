@@ -655,7 +655,7 @@ do
         end
     end
 
-    addFloatingButton("Auto Mở Rương", UDim2.new(1, -130, 0, 45), function() return autoChestOn end, setAutoChest)
+    addFloatingButton("Auto Mở Rương", UDim2.new(1, -222, 0, 4), function() return autoChestOn end, setAutoChest)
     chestButton = addFloatingButton("Hiện Chest", UDim2.new(1, -261, 0, 45), function() return false end, openCurrentChest, true)
     chestButton.Visible = false
 
@@ -767,10 +767,10 @@ do
         end
     end
 
-    addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 92), function() return frtOn end, setFrt)
+    addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 48), function() return frtOn end, setFrt)
     local TELE_KILL_RANGE = 200
     local TELE_KILL_RADIUS = 4
-    local TELE_KILL_SPEED = 720
+    local TELE_KILL_SPEED = 1440
     local teleKillOn = false
     local teleKillRunning = false
 
@@ -859,7 +859,7 @@ do
         end
     end
 
-    addFloatingButton("Tele Kill XP", UDim2.new(1, -128, 0, 139), function() return teleKillOn end, setTeleKill)
+    addFloatingButton("Tele Kill XP", UDim2.new(1, -128, 0, 93), function() return teleKillOn end, setTeleKill)
     addFloatingButton("Cầm Lên Tay All Súng", UDim2.fromOffset(134, 63), function() return autoGunOn end, setAutoGun)
     local KhoQuaCfg = { Range = 50, Delay = 0.2 }
     local KHO_QUA_ITEMS = {
