@@ -689,6 +689,8 @@ do
     end
 
     local FRT_DISTANCE = 4
+    local FRT_SPEED = 80
+    local frtLastT = nil
     local frtOn = false
     local frtRunning = false
 
@@ -739,14 +741,26 @@ do
         if flat.Magnitude < 0.01 then return end
         flat = flat.Unit
         local frontPos = hrp.Position + flat * FRT_DISTANCE
+        local goal = CFrame.lookAt(frontPos, frontPos + flat)
+
+        local now = os.clock()
+        local dt = frtLastT and math.min(now - frtLastT, 0.1) or 0.03
+        frtLastT = now
+
         pcall(function()
-            frtTarget:PivotTo(CFrame.lookAt(frontPos, frontPos + flat))
+            local cf = frtTarget:GetPivot()
+            local delta = goal.Position - cf.Position
+            local dist = delta.Magnitude
+            local step = FRT_SPEED * dt
+            local newPos = dist <= step and goal.Position or (cf.Position + delta.Unit * step)
+            frtTarget:PivotTo(CFrame.lookAt(newPos, newPos + flat))
         end)
     end
 
     local function setFrt(state)
         frtOn = state == true
         frtTarget = nil
+        frtLastT = nil
         if frtOn and not frtRunning then
             frtRunning = true
             task.spawn(function()
