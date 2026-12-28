@@ -768,7 +768,7 @@ do
     end
 
     addFloatingButton("FRT Trước Mặt", UDim2.new(1, -128, 0, 92), function() return frtOn end, setFrt)
-    local TELE_KILL_RANGE = 80
+    local TELE_KILL_RANGE = 200
     local TELE_KILL_RADIUS = 4
     local TELE_KILL_SPEED = 720
     local teleKillOn = false
@@ -814,27 +814,35 @@ do
                 local angle = 0
                 local last = os.clock()
 
+                local hadTarget = false
                 while teleKillOn do
                     local hrp = hrpOfMe()
                     if not hrp then break end
                     if not (target and frtIsAlive(target) and teleKillRoot(target)) then
                         target = teleKillNearest(originPos)
-                        if not target then break end
-                        local troot = teleKillRoot(target)
-                        local back = -troot.CFrame.LookVector
-                        angle = math.atan2(back.Z, back.X)
+                        if target then
+                            hadTarget = true
+                            local troot = teleKillRoot(target)
+                            local back = -troot.CFrame.LookVector
+                            angle = math.atan2(back.Z, back.X)
+                        elseif hadTarget then
+                            break
+                        end
                     end
-                    local root = teleKillRoot(target)
-                    if root then
-                        local now = os.clock()
-                        local dt = math.min(now - last, 0.1)
-                        last = now
-                        angle += math.rad(TELE_KILL_SPEED) * dt
-                        local center = root.Position
-                        local pos = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * TELE_KILL_RADIUS
-                        hrp.CFrame = CFrame.lookAt(pos, Vector3.new(center.X, pos.Y, center.Z))
+                    if target then
+                        local root = teleKillRoot(target)
+                        if root then
+                            local now = os.clock()
+                            local dt = math.min(now - last, 0.1)
+                            last = now
+                            angle += math.rad(TELE_KILL_SPEED) * dt
+                            local center = root.Position
+                            local pos = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * TELE_KILL_RADIUS
+                            hrp.CFrame = CFrame.lookAt(pos, Vector3.new(center.X, pos.Y, center.Z))
+                        end
                     end
-                    task.wait()
+                    last = os.clock()
+                    task.wait(target and 0 or 0.2)
                 end
 
                 local hrpEnd = hrpOfMe()
