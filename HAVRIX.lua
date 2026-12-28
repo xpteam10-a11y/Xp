@@ -788,6 +788,7 @@ end)
 local Camera = workspace.CurrentCamera
 
 local function AdaptScreen()
+    Camera = workspace.CurrentCamera
     if not Camera then
         return
     end
@@ -797,8 +798,13 @@ local function AdaptScreen()
     Main.AnchorPoint = Vector2.new(0.5, 0.5)
     Main.Position = UDim2.new(0.5, 0, 0.5, 0)
 
-    if viewport.X < 750 then
-        Main.Size = UDim2.new(0.95, 0, 0.75, 0)
+    -- Use the available screen height as well as width.
+    -- Small / low-height screens use a percentage-based window so the
+    -- header, sidebar, content and footer stay inside the visible area.
+    MainScale.Scale = 1
+
+    if viewport.X < 900 or viewport.Y < 650 then
+        Main.Size = UDim2.new(0.96, 0, 0.90, 0)
     else
         Main.Size = UDim2.new(0, 720, 0, 440)
     end
