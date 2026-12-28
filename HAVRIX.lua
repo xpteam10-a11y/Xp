@@ -88,15 +88,16 @@ end
 local Main = Create("Frame", {
     Name = "Main",
     AnchorPoint = Vector2.new(0.5, 0.5),
-    Size = UDim2.new(0, 720, 0, 600),
+    Size = UDim2.new(0, 900, 0, 520),
     Position = UDim2.new(0.5, 0, 0.5, 0),
     BackgroundColor3 = Dark,
     BorderSizePixel = 0
 }, ScreenGui)
 
 local MainScale = Create("UIScale", {
-    Scale = 0.6
+    Scale = 1
 }, Main)
+local WindowScale = 1
 
 Corner(Main, 18)
 
@@ -199,7 +200,7 @@ Stroke(Close, Purple, 1)
 
 local Sidebar = Create("Frame", {
     Name = "Sidebar",
-    Size = UDim2.new(0, 175, 1, -105),
+    Size = UDim2.new(0, 220, 1, -105),
     Position = UDim2.new(0, 10, 0, 100),
     BackgroundColor3 = Panel,
     BorderSizePixel = 0
@@ -223,8 +224,8 @@ Create("UIListLayout", {
 
 local Content = Create("Frame", {
     Name = "Content",
-    Size = UDim2.new(1, -205, 1, -105),
-    Position = UDim2.new(0, 195, 0, 100),
+    Size = UDim2.new(1, -250, 1, -105),
+    Position = UDim2.new(0, 240, 0, 100),
     BackgroundColor3 = Panel,
     BorderSizePixel = 0
 }, Main)
@@ -583,7 +584,7 @@ SwitchTab("Trang Chủ")
 
 local Footer = Create("TextLabel", {
     Size = UDim2.new(0, 240, 0, 25),
-    Position = UDim2.new(0, 210, 1, -30),
+    Position = UDim2.new(0, 255, 1, -30),
     BackgroundTransparency = 1,
     Text = "♛ HAVRIX • POWER BY PASSION",
     TextColor3 = BrightPurple,
@@ -683,7 +684,7 @@ Minimize.MouseButton1Click:Connect(function()
 
         Main.Visible = false
         Main.BackgroundTransparency = 0
-        MainScale.Scale = 0.6
+        MainScale.Scale = WindowScale
 
         Floating.Visible = true
         Floating.Size = UDim2.new(0, 0, 0, 0)
@@ -784,6 +785,9 @@ Close.MouseButton1Click:Connect(function()
 end)
 
 -- Screen size adaptation
+-- Keep the reference design proportions and scale the whole window to fit.
+-- This prevents the header, tabs, content and footer from being clipped on
+-- short screens while preserving the wide desktop-style layout.
 
 local Camera = workspace.CurrentCamera
 
@@ -794,20 +798,18 @@ local function AdaptScreen()
     end
 
     local viewport = Camera.ViewportSize
+    local availableWidth = math.max(1, viewport.X - 24)
+    local availableHeight = math.max(1, viewport.Y - 24)
+
+    local widthScale = availableWidth / 900
+    local heightScale = availableHeight / 520
+    local fitScale = math.min(widthScale, heightScale, 1.4)
 
     Main.AnchorPoint = Vector2.new(0.5, 0.5)
     Main.Position = UDim2.new(0.5, 0, 0.5, 0)
-
-    -- Use the available screen height as well as width.
-    -- Small / low-height screens use a percentage-based window so the
-    -- header, sidebar, content and footer stay inside the visible area.
-    MainScale.Scale = 1
-
-    if viewport.X < 900 or viewport.Y < 650 then
-        Main.Size = UDim2.new(0.96, 0, 0.90, 0)
-    else
-        Main.Size = UDim2.new(0, 720, 0, 440)
-    end
+    Main.Size = UDim2.new(0, 900, 0, 520)
+    WindowScale = math.max(0.3, fitScale)
+    MainScale.Scale = WindowScale
 end
 
 AdaptScreen()
