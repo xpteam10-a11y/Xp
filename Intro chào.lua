@@ -106,6 +106,52 @@ local function drawWord(list, time, angle, zoom, alpha)
 	end
 end
 
+local holo = {}
+
+local function addLine(x1, y1, x2, y2)
+	for depth = 1, 4 do
+		local line = circle(15 - depth, white, 1, root)
+		table.insert(holo, {line = line, x1 = x1, y1 = y1, x2 = x2, y2 = y2, depth = depth})
+	end
+end
+
+addLine(-0.62, -0.46, -0.08, 0.26)
+addLine(-0.08, -0.46, -0.62, 0.26)
+addLine(0.1, -0.28, 0.1, 0.48)
+
+for i = 0, 17 do
+	local a, b = math.rad(i * 20), math.rad((i + 1) * 20)
+	addLine(0.34 + math.cos(a) * 0.24, -0.04 + math.sin(a) * 0.24, 0.34 + math.cos(b) * 0.24, -0.04 + math.sin(b) * 0.24)
+end
+
+local function drawHolo(p, time)
+	local e = p * p * (3 - 2 * p)
+	local spin, flip, roll = e * math.pi * 4, e * math.pi * 2, e * math.pi * 2
+	local zoom = 1.6 * (1 - e * 0.94)
+
+	local function project(x, y, z)
+		x, z = x * math.cos(spin) - z * math.sin(spin), x * math.sin(spin) + z * math.cos(spin)
+		y, z = y * math.cos(flip) - z * math.sin(flip), y * math.sin(flip) + z * math.cos(flip)
+		x, y = x * math.cos(roll) - y * math.sin(roll), x * math.sin(roll) + y * math.cos(roll)
+		local f = 1 / (1 + z / 4)
+		return cx + x * size * zoom * f, cy + y * size * zoom * f
+	end
+
+	for _, part in ipairs(holo) do
+		local z = (part.depth - 2.5) * 0.09
+		local ax, ay = project(part.x1, part.y1, z)
+		local bx, by = project(part.x2, part.y2, z)
+		local dx, dy = bx - ax, by - ay
+		local th = math.max(1.5, size * zoom * 0.07)
+		local hue = math.floor(((part.x1 * 0.5 - time * 0.9) % 1) * 100) / 100
+		part.line.Position = UDim2.fromOffset((ax + bx) / 2, (ay + by) / 2)
+		part.line.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + th, th)
+		part.line.Rotation = math.deg(math.atan2(dy, dx))
+		part.line.BackgroundColor3 = Color3.fromHSV(hue, 0.7, 1):Lerp(white, part.depth == 1 and 0.4 or 0)
+		part.line.BackgroundTransparency = (part.depth - 1) * 0.22 + (math.random() < 0.05 and 0.2 or 0)
+	end
+end
+
 local flash = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = white, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 20}, root)
 
 local sound
@@ -117,7 +163,7 @@ end
 local start = os.clock()
 local elapsed = 0
 
-while elapsed < 4 do
+while elapsed < 7 do
 	local burst = 1 - (1 - math.clamp(elapsed, 0, 1)) ^ 4
 	local reach = math.max(vw, vh) * 0.6
 
@@ -139,15 +185,19 @@ while elapsed < 4 do
 		local p = math.clamp((elapsed - 1) / 1.4, 0, 1)
 		local spin = (1 - p) ^ 3 * math.pi * 2 + math.sin(elapsed * 3) * 0.15
 		drawWord(full, elapsed - 1, spin, 1, math.clamp((elapsed - 2.8) / 0.2, 0, 1))
-	elseif elapsed >= 3 then
+	elseif elapsed >= 3 and elapsed < 4 then
 		drawWord(full, 2, 0, 1, 1)
 		drawWord(short, elapsed - 2.7, 0, 1.5 + (elapsed - 3) * 0.08, 0)
+	elseif elapsed >= 4 then
+		drawWord(full, 2, 0, 1, 1)
+		drawWord(short, 2, 0, 1, 1)
+		drawHolo(math.clamp((elapsed - 4) / 3, 0, 1), elapsed)
 	end
 
-	local hit = elapsed >= 3 and 3 or 1
+	local hit = elapsed >= 4 and 4 or elapsed >= 3 and 3 or 1
 	flash.BackgroundTransparency = elapsed >= hit and math.clamp(0.3 + (elapsed - hit) * 3, 0, 1) or 1
 
-	local fade = math.clamp((elapsed - 3.6) / 0.4, 0, 1)
+	local fade = math.clamp((elapsed - 6.6) / 0.4, 0, 1)
 	root.GroupTransparency = fade
 	if sound then
 		sound.Volume = 1 - fade
