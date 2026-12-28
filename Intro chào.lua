@@ -142,7 +142,7 @@ end
 local start = os.clock()
 local elapsed = 0
 
-while elapsed < 8 do
+while elapsed < 9 do
 	local burst = 1 - (1 - math.clamp(elapsed, 0, 1)) ^ 4
 	local reach = math.max(vw, vh) * 0.6
 
@@ -179,7 +179,7 @@ while elapsed < 8 do
 			row.frame.GroupTransparency = 1 - appear
 			row.label.TextColor3 = color:Lerp(white, 0.5)
 
-			local slide = math.clamp((elapsed - 4.3 - (i - 1) * 0.2) / 0.25, 0, 1)
+			local slide = math.clamp((elapsed - 6 - (i - 1) * 0.2) / 0.25, 0, 1)
 			slide = slide * slide * (3 - 2 * slide)
 			row.knob.Position = UDim2.new(0, 10 + 22 * slide, 0.5, 0)
 			row.track.BackgroundColor3 = Color3.fromRGB(70, 70, 90):Lerp(color, slide)
@@ -197,7 +197,7 @@ while elapsed < 8 do
 	local hit = elapsed >= 3 and 3 or 1
 	flash.BackgroundTransparency = elapsed >= hit and math.clamp(0.3 + (elapsed - hit) * 3, 0, 1) or 1
 
-	local fade = math.clamp((elapsed - 7.5) / 0.5, 0, 1)
+	local fade = math.clamp((elapsed - 8.5) / 0.5, 0, 1)
 	root.GroupTransparency = fade
 	if sound then
 		sound.Volume = 1 - fade
