@@ -128,7 +128,7 @@ local function MakeDraggable(handle, target, onClickCallback)
 end
 
 -- Main Window
-local BASE_WIDTH, BASE_HEIGHT = 860, 500
+local BASE_WIDTH, BASE_HEIGHT = 650, 500
 local WindowScale = 1
 
 local Main = Create("Frame", {
@@ -171,7 +171,7 @@ local Logo = Create("TextLabel", {
     BackgroundTransparency = 1,
     Text = "♛ HAVRIX",
     TextColor3 = White,
-    TextSize = 32,
+    TextSize = 30,
     Font = Enum.Font.GothamBlack,
     TextXAlignment = Enum.TextXAlignment.Left
 }, Header)
@@ -190,15 +190,16 @@ local Subtitle = Create("TextLabel", {
     BackgroundTransparency = 1,
     Text = "SCRIPT PREMIUM • POWER BY PASSION",
     TextColor3 = Gray,
-    TextSize = 11,
+    TextSize = 10,
     Font = Enum.Font.GothamBold,
-    TextXAlignment = Enum.TextXAlignment.Left
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextTruncate = Enum.TextTruncate.AtEnd
 }, Header)
 
 local Controls = Create("Frame", {
-    Size = UDim2.new(0, 195, 0, 38),
+    Size = UDim2.new(0, 172, 0, 38),
     AnchorPoint = Vector2.new(1, 0.5),
-    Position = UDim2.new(1, -14, 0.5, 0),
+    Position = UDim2.new(1, -12, 0.5, 0),
     BackgroundTransparency = 1
 }, Header)
 
@@ -206,11 +207,11 @@ local ControlsLayout = Create("UIListLayout", {
     FillDirection = Enum.FillDirection.Horizontal,
     HorizontalAlignment = Enum.HorizontalAlignment.Right,
     VerticalAlignment = Enum.VerticalAlignment.Center,
-    Padding = UDim.new(0, 8)
+    Padding = UDim.new(0, 6)
 }, Controls)
 
 local Version = Create("TextLabel", {
-    Size = UDim2.new(0, 76, 0, 34),
+    Size = UDim2.new(0, 66, 0, 34),
     BackgroundColor3 = Card,
     Text = "◆ V1.1",
     TextColor3 = BrightPurple,
@@ -222,11 +223,11 @@ Corner(Version, 9)
 Stroke(Version, Purple, 1, 0.35)
 
 local Minimize = Create("TextButton", {
-    Size = UDim2.new(0, 36, 0, 36),
+    Size = UDim2.new(0, 34, 0, 34),
     BackgroundColor3 = Card,
     Text = "—",
     TextColor3 = White,
-    TextSize = 20,
+    TextSize = 19,
     Font = Enum.Font.GothamBold,
     AutoButtonColor = false,
     LayoutOrder = 2
@@ -235,11 +236,11 @@ Corner(Minimize, 10)
 Stroke(Minimize, Purple, 1, 0.35)
 
 local Close = Create("TextButton", {
-    Size = UDim2.new(0, 36, 0, 36),
+    Size = UDim2.new(0, 34, 0, 34),
     BackgroundColor3 = Card,
     Text = "×",
     TextColor3 = BrightPurple,
-    TextSize = 24,
+    TextSize = 22,
     Font = Enum.Font.GothamBold,
     AutoButtonColor = false,
     LayoutOrder = 3
@@ -257,7 +258,7 @@ local Body = Create("Frame", {
 
 local Sidebar = Create("Frame", {
     Name = "Sidebar",
-    Size = UDim2.new(0, 210, 1, 0),
+    Size = UDim2.new(0, 175, 1, 0),
     Position = UDim2.new(0, 0, 0, 0),
     BackgroundColor3 = Panel,
     BorderSizePixel = 0
@@ -284,8 +285,8 @@ local TabLayout = Create("UIListLayout", {
 -- Content
 local Content = Create("Frame", {
     Name = "Content",
-    Size = UDim2.new(1, -224, 1, 0),
-    Position = UDim2.new(0, 224, 0, 0),
+    Size = UDim2.new(1, -187, 1, 0),
+    Position = UDim2.new(0, 187, 0, 0),
     BackgroundColor3 = Panel,
     BorderSizePixel = 0,
     ClipsDescendants = true
@@ -348,9 +349,10 @@ local function AddTab(name, symbol, order)
         BackgroundColor3 = Card,
         Text = "  " .. symbol .. "  " .. name,
         TextColor3 = Gray,
-        TextSize = 14,
+        TextSize = 13,
         Font = Enum.Font.GothamBold,
         TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
         AutoButtonColor = false,
         LayoutOrder = order
     }, TabList)
