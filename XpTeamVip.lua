@@ -49,14 +49,14 @@ do
         end
     local lastShift = -1
     RunService.RenderStepped:Connect(function()
-        local shift = math.floor(os.clock() * 8)
+        local shift = math.floor(os.clock() * 40)
         if shift == lastShift then return end
         lastShift = shift
         local parts = {}
         local i = 0
         for _, code in utf8.codes(TITLE_TEXT) do
             i += 1
-            local color = COLORS[(i - shift) % #COLORS + 1]
+            local color = COLORS[((i - 1) * 20 - shift) % #COLORS + 1]
             parts[i] = '<font color="' .. color .. '">' .. utf8.char(code) .. '</font>'
         end
         title.Text = table.concat(parts)
