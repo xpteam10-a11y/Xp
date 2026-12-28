@@ -744,6 +744,7 @@ do
             local cf = frtTarget:GetPivot()
             local delta = goal.Position - cf.Position
             local dist = delta.Magnitude
+            if dist <= 1.5 then return end
             local step = FRT_SPEED * dt
             local newPos = dist <= step and goal.Position or (cf.Position + delta.Unit * step)
             frtTarget:PivotTo(CFrame.lookAt(newPos, newPos + flat))
