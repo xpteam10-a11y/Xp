@@ -1,10 +1,9 @@
 local AUDIO_ID = 0
-local DURATION = 5
 
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
-local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
 local parent = gethui and gethui() or game:GetService("CoreGui")
 
 local gui = Instance.new("ScreenGui")
@@ -12,79 +11,145 @@ gui.Name = "XpTeamVipIntro"
 gui.DisplayOrder = 999
 gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = parent
 
 local background = Instance.new("Frame")
 background.Size = UDim2.fromScale(1, 1)
-background.BackgroundColor3 = Color3.fromRGB(8, 8, 14)
+background.BackgroundColor3 = Color3.fromRGB(5, 5, 12)
 background.BorderSizePixel = 0
 background.Parent = gui
 
-local function createText(text, posY, height)
-	local label = Instance.new("TextLabel")
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, posY)
-	label.Size = UDim2.fromScale(0.8, height)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBlack
-	label.Text = text
-	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.Parent = background
-	return label
+RunService.RenderStepped:Wait()
+
+local vw, vh = background.AbsoluteSize.X, background.AbsoluteSize.Y
+local cx, cy = vw / 2, vh / 2
+
+local glyphs = {
+	X = {w = 6, {0,0, 6,10}, {6,0, 0,10}},
+	p = {w = 5, {0,4, 0,13}, {0,4, 4,4, 5,5.5, 5,8.5, 4,10, 0,10}},
+	T = {w = 6, {0,0, 6,0}, {3,0, 3,10}},
+	e = {w = 5, {0,7, 5,7, 5,5.5, 4,4, 1,4, 0,5.5, 0,8.5, 1,10, 5,10}},
+	a = {w = 5, {0.5,4, 4,4, 5,5, 5,10}, {5,7, 1,7, 0,8, 0,9, 1,10, 4,10, 5,9}},
+	m = {w = 7, {0,10, 0,4}, {0,5, 1,4, 2.5,4, 3.5,5, 3.5,10}, {3.5,5, 4.5,4, 6,4, 7,5, 7,10}},
+	V = {w = 6, {0,0, 3,10, 6,0}},
+	i = {w = 1, {0.5,4, 0.5,10}, {0.5,1.5, 0.5,2.3}},
+}
+
+local pieces = {}
+local cursor = 0
+local text = "Xp Team Vip"
+
+for c = 1, #text do
+	local glyph = glyphs[text:sub(c, c)]
+	if glyph then
+		for _, stroke in ipairs(glyph) do
+			for k = 1, #stroke - 3, 2 do
+				local x1, y1 = cursor + stroke[k], stroke[k + 1]
+				local x2, y2 = cursor + stroke[k + 2], stroke[k + 3]
+				local count = math.max(1, math.ceil(math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) / 1.6))
+				for s = 1, count do
+					local a, b = (s - 1) / count, s / count
+					table.insert(pieces, {
+						x1 = x1 + (x2 - x1) * a, y1 = y1 + (y2 - y1) * a,
+						x2 = x1 + (x2 - x1) * b, y2 = y1 + (y2 - y1) * b,
+					})
+				end
+			end
+		end
+		cursor = cursor + glyph.w + 1.5
+	else
+		cursor = cursor + 3
+	end
 end
 
-local title = createText("XP TEAM VIP", 0.4, 0.18)
-local subtitle = createText("SCRIPT VIP • UY TÍN • CHẤT LƯỢNG", 0.55, 0.05)
+local textWidth = cursor - 1.5
+local unit = math.min(vw * 0.85 / textWidth, vh * 0.25 / 13)
+local thickness = math.max(3, unit * 0.7)
 
-local scale = Instance.new("UIScale")
-scale.Scale = 0
-scale.Parent = title
-TweenService:Create(scale, TweenInfo.new(0.7, Enum.EasingStyle.Back), {Scale = 1}):Play()
-
-local bars = {}
-for i = 1, 100 do
-	local bar = Instance.new("Frame")
-	bar.AnchorPoint = Vector2.new(0, 1)
-	bar.Position = UDim2.fromScale((i - 1) / 100, 1)
-	bar.Size = UDim2.fromScale(0.008, 0.02)
-	bar.BorderSizePixel = 0
-	bar.Parent = background
-	bars[i] = bar
+local function newLine(zIndex)
+	local line = Instance.new("Frame")
+	line.AnchorPoint = Vector2.new(0.5, 0.5)
+	line.BorderSizePixel = 0
+	line.BackgroundTransparency = 1
+	line.ZIndex = zIndex
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = line
+	line.Parent = background
+	return line
 end
 
-local holoLayers = {}
-for i = 8, 1, -1 do
-	local layer = createText("XIN CHÀO, " .. Players.LocalPlayer.DisplayName, 0.17, 0.09)
-	layer.TextColor3 = Color3.fromRGB(0, 255, 255):Lerp(Color3.fromRGB(0, 40, 120), (i - 1) / 7)
-	layer.TextTransparency = 1
-	layer.ZIndex = 10 - i
-	holoLayers[i] = layer
+local function setLine(line, x1, y1, x2, y2, th)
+	local dx, dy = x2 - x1, y2 - y1
+	line.Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2)
+	line.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + th, th)
+	line.Rotation = math.deg(math.atan2(dy, dx))
 end
 
-local ring = Instance.new("Frame")
-ring.AnchorPoint = Vector2.new(0.5, 0.5)
-ring.Position = UDim2.fromScale(0.5, 0.26)
-ring.Size = UDim2.fromScale(0.45, 0.035)
-ring.BackgroundTransparency = 1
-ring.Parent = background
+for _, piece in ipairs(pieces) do
+	piece.back = newLine(2)
+	piece.front = newLine(3)
+end
 
-local ringCorner = Instance.new("UICorner")
-ringCorner.CornerRadius = UDim.new(1, 0)
-ringCorner.Parent = ring
+local comet = newLine(5)
+comet.BackgroundColor3 = Color3.new(1, 1, 1)
 
-local ringStroke = Instance.new("UIStroke")
-ringStroke.Color = Color3.fromRGB(0, 255, 255)
-ringStroke.Thickness = 2
-ringStroke.Parent = ring
+local glow = Instance.new("UIStroke")
+glow.Color = Color3.fromRGB(0, 220, 255)
+glow.Thickness = 5
+glow.Transparency = 0.4
+glow.Parent = comet
 
-local scanLine = Instance.new("Frame")
-scanLine.AnchorPoint = Vector2.new(0.5, 0.5)
-scanLine.Size = UDim2.new(0.6, 0, 0, 2)
-scanLine.BackgroundColor3 = Color3.fromRGB(150, 255, 255)
-scanLine.BorderSizePixel = 0
-scanLine.ZIndex = 11
-scanLine.Parent = background
+local function moveComet(x, y)
+	setLine(comet, x, y, x, y, thickness * 2)
+	comet.BackgroundTransparency = 0
+end
+
+local function project(x, y, depth, angle, zoom)
+	local px = (x - textWidth / 2) * unit * zoom
+	local py = (y - 6.5) * unit * zoom
+	local rx = px * math.cos(angle) - depth * math.sin(angle)
+	local rz = px * math.sin(angle) + depth * math.cos(angle)
+	local distance = textWidth * unit * 1.5
+	local f = distance / (distance + rz)
+	return cx + rx * f, cy + py * f
+end
+
+local function drawText(angle, zoom, getColor, alpha)
+	for i, piece in ipairs(pieces) do
+		local color = getColor(i)
+		local ax, ay = project(piece.x1, piece.y1, 0, angle, zoom)
+		local bx, by = project(piece.x2, piece.y2, 0, angle, zoom)
+		setLine(piece.front, ax, ay, bx, by, thickness)
+		piece.front.BackgroundColor3 = color
+		piece.front.BackgroundTransparency = alpha
+
+		ax, ay = project(piece.x1, piece.y1, unit * 2.5, angle, zoom)
+		bx, by = project(piece.x2, piece.y2, unit * 2.5, angle, zoom)
+		setLine(piece.back, ax, ay, bx, by, thickness)
+		piece.back.BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.5)
+		piece.back.BackgroundTransparency = math.max(alpha, 0.55)
+	end
+end
+
+local function animate(duration, update)
+	local start = os.clock()
+	local elapsed = 0
+	while elapsed < duration do
+		update(elapsed / duration, elapsed)
+		RunService.RenderStepped:Wait()
+		elapsed = os.clock() - start
+	end
+	update(1, duration)
+end
+
+local function chase(t)
+	return function(i)
+		local step = math.floor(i - t * 90) % 100
+		return Color3.fromHSV(step / 100, 1, 1)
+	end
+end
 
 local sound
 if AUDIO_ID ~= 0 then
@@ -95,53 +160,66 @@ if AUDIO_ID ~= 0 then
 	sound:Play()
 end
 
-local start = os.clock()
-local elapsed = 0
+local startRadius = math.sqrt(cx * cx + cy * cy)
+local startAngle = math.atan2(-cy, -cx)
+local lastX, lastY = 0, 0
 
-while elapsed < DURATION do
-	local loudness = 0.6
-	if sound and sound.PlaybackLoudness > 0 then
-		loudness = math.clamp(sound.PlaybackLoudness / 400, 0.2, 1)
+animate(2, function(p, t)
+	local radius = startRadius * (1 - p) ^ 2
+	local angle = startAngle + p * math.pi * 6
+	local squash = 1 - (1 - math.min(vh / vw, 1)) * math.min(p * 6, 1)
+	local x = cx + math.cos(angle) * radius
+	local y = cy + math.sin(angle) * radius * squash
+
+	local trail = newLine(4)
+	setLine(trail, lastX, lastY, x, y, thickness * 1.5)
+	trail.BackgroundColor3 = Color3.fromHSV((t * 0.5) % 1, 0.6, 1)
+	trail.BackgroundTransparency = 0.35
+	TweenService:Create(trail, TweenInfo.new(1), {BackgroundTransparency = 1}):Play()
+	Debris:AddItem(trail, 1)
+
+	moveComet(x, y)
+	lastX, lastY = x, y
+end)
+
+local written = 0
+
+animate(2.5, function(p)
+	local target = math.floor(p * #pieces)
+	while written < target do
+		written = written + 1
+		local piece = pieces[written]
+		local ax, ay = project(piece.x1, piece.y1, 0, 0, 1)
+		local bx, by = project(piece.x2, piece.y2, 0, 0, 1)
+		setLine(piece.front, ax, ay, bx, by, thickness)
+		piece.front.BackgroundColor3 = Color3.fromRGB(150, 230, 255)
+		piece.front.BackgroundTransparency = 0.6
+		moveComet(bx, by)
 	end
+end)
 
-	local fade = math.clamp((elapsed - (DURATION - 0.6)) / 0.6, 0, 1)
+comet:Destroy()
 
-	for i, bar in ipairs(bars) do
-		local wave = math.abs(math.sin(elapsed * 6 + i * 0.2))
-		bar.Size = UDim2.fromScale(0.008, 0.02 + wave * loudness * 0.28)
-		bar.BackgroundColor3 = Color3.fromHSV((i / 100 - elapsed * 0.8) % 1, 1, 1)
-		bar.BackgroundTransparency = fade
-	end
+animate(3, function(p)
+	local flicker = math.random() < 0.08 and 0.5 or 0.1
+	drawText(p * math.pi * 6, 1, function()
+		return Color3.fromRGB(0, 255, 255)
+	end, flicker)
+end)
 
-	title.TextColor3 = Color3.fromHSV((elapsed * 0.6) % 1, 0.8, 1)
-	title.TextTransparency = fade
-	subtitle.TextTransparency = fade
+animate(4, function(p, t)
+	drawText(p * math.pi * 10, 1, chase(t), 0)
+end)
 
-	local appear = math.clamp(elapsed / 0.8, 0, 1)
-	local sway = math.sin(elapsed * 2.5)
-	local flicker = math.random() < 0.06 and 0.45 or 0
-
-	for i, layer in ipairs(holoLayers) do
-		local depth = i - 1
-		local alpha = math.max(fade, 1 - appear, flicker)
-		layer.Position = UDim2.new(0.5, depth * sway * 2, 0.17, depth * 1.2)
-		layer.TextTransparency = i == 1 and alpha or 1 - (1 - alpha) * 0.55
-	end
-
-	ring.Size = UDim2.fromScale(0.45 * appear * (1 + math.sin(elapsed * 5) * 0.05), 0.035)
-	ringStroke.Transparency = fade
-	scanLine.Position = UDim2.fromScale(0.5, 0.12 + (elapsed * 0.9 % 1) * 0.14)
-	scanLine.BackgroundTransparency = math.max(fade, 0.35)
-
+animate(2, function(p, t)
+	local zoom = 1 + math.sin(math.min(t / 0.5, 1) * math.pi) * 0.15
+	local fade = math.clamp((t - 1.6) / 0.4, 0, 1)
+	drawText(0, zoom, chase(t), fade)
 	background.BackgroundTransparency = fade
-
 	if sound then
 		sound.Volume = 1 - fade
 	end
-
-	RunService.RenderStepped:Wait()
-	elapsed = os.clock() - start
-end
+end)
 
 if sound then
 	sound:Destroy()
