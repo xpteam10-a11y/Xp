@@ -1409,6 +1409,98 @@ do
     AddToggle(MainPage, "Tree Aura", 1, setTreeAura)
 end
 
+-- Tab Kill: FRT Trước Mặt
+do
+    local Workspace = game:GetService("Workspace")
+    local LocalPlayer = Player
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local FRT_DISTANCE = 4
+    local FRT_SPEED = 80
+    local frtLastT = nil
+    local frtOn = false
+    local frtRunning = false
+
+    local frtTarget = nil
+
+    local function frtIsAlive(mob)
+        if not (mob and mob.Parent) then return false end
+        local hum = mob:FindFirstChildOfClass("Humanoid")
+        return hum ~= nil and hum.Health > 0
+    end
+
+    local function frtNearestMob()
+        local hrp = hrpOfMe()
+        local debris = Workspace:FindFirstChild("_Debris")
+        local npcs = debris and debris:FindFirstChild("NPCs")
+        if not (hrp and npcs) then return nil end
+        local best, bestDist = nil, math.huge
+        for _, mob in ipairs(npcs:GetChildren()) do
+            if mob:IsA("Model") and frtIsAlive(mob) then
+                local root = mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart or mob:FindFirstChildWhichIsA("BasePart")
+                if root then
+                    local d = (root.Position - hrp.Position).Magnitude
+                    if d < bestDist then
+                        best, bestDist = mob, d
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    local function frtStep()
+        if not (frtTarget and frtIsAlive(frtTarget)) then
+            frtTarget = frtNearestMob()
+            if not frtTarget then return end
+        end
+        local hrp = hrpOfMe()
+        if not hrp then return end
+        local look = hrp.CFrame.LookVector
+        local flat = Vector3.new(look.X, 0, look.Z)
+        if flat.Magnitude < 0.01 then return end
+        flat = flat.Unit
+        local frontPos = hrp.Position + flat * FRT_DISTANCE
+        local goal = CFrame.lookAt(frontPos, frontPos + flat)
+
+        local now = os.clock()
+        local dt = frtLastT and math.min(now - frtLastT, 0.1) or 0.03
+        frtLastT = now
+
+        pcall(function()
+            local cf = frtTarget:GetPivot()
+            local delta = goal.Position - cf.Position
+            local dist = delta.Magnitude
+            if dist <= 1.5 then return end
+            local step = FRT_SPEED * dt
+            local newPos = dist <= step and goal.Position or (cf.Position + delta.Unit * step)
+            frtTarget:PivotTo(CFrame.lookAt(newPos, newPos + flat))
+        end)
+    end
+
+    local function setFrt(state)
+        frtOn = state == true
+        frtTarget = nil
+        frtLastT = nil
+        if frtOn and not frtRunning then
+            frtRunning = true
+            task.spawn(function()
+                while frtOn and ScreenGui.Parent do
+                    pcall(frtStep)
+                    task.wait(0.03)
+                end
+                frtRunning = false
+            end)
+        end
+    end
+
+    AddToggle(KillPage, "FRT Trước Mặt", 3, setFrt)
+end
+
 -- Footer
 local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
