@@ -1,11 +1,9 @@
 
--- HAVRIX NEON INTRO | DELTA
--- Duration: 10 seconds
--- Purple / White / Black
--- Local visual effects only
+-- HAVRIX 3D NEON INTRO
+-- Roblox LocalScript
 
-local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
@@ -15,110 +13,90 @@ gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local main = Instance.new("Frame")
-main.Size = UDim2.fromScale(1,1)
-main.BackgroundTransparency = 1
-main.Parent = gui
+local container = Instance.new("Frame")
+container.Size = UDim2.fromScale(1, 1)
+container.BackgroundTransparency = 1
+container.Parent = gui
 
-local title = Instance.new("TextLabel")
-title.Size = UDim2.fromScale(0.8,0.22)
-title.Position = UDim2.fromScale(0.1,0.39)
-title.BackgroundTransparency = 1
-title.Text = "HAVRIX"
-title.TextColor3 = Color3.fromRGB(255,255,255)
-title.TextTransparency = 1
-title.TextScaled = true
-title.Font = Enum.Font.GothamBlack
-title.Rotation = -90
-title.Parent = main
+local text = Instance.new("TextLabel")
+text.Size = UDim2.fromOffset(650, 150)
+text.Position = UDim2.fromScale(0.5, 0.5)
+text.AnchorPoint = Vector2.new(0.5, 0.5)
+text.BackgroundTransparency = 1
+text.Text = "HAVRIX"
+text.TextColor3 = Color3.fromRGB(255, 255, 255)
+text.TextStrokeColor3 = Color3.fromRGB(155, 40, 255)
+text.TextStrokeTransparency = 0
+text.Font = Enum.Font.GothamBlack
+text.TextScaled = true
+text.Rotation = -25
+text.Parent = container
 
-local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(170,0,255)
-stroke.Thickness = 3
-stroke.Transparency = 1
-stroke.Parent = title
+local glow = Instance.new("UIStroke")
+glow.Thickness = 3
+glow.Color = Color3.fromRGB(170, 50, 255)
+glow.Parent = text
 
-local gradient = Instance.new("UIGradient")
-gradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
-    ColorSequenceKeypoint.new(0.5,Color3.fromRGB(170,0,255)),
-    ColorSequenceKeypoint.new(1,Color3.fromRGB(255,255,255))
-})
-gradient.Parent = title
+-- Bắt đầu từ xa
+text.Size = UDim2.fromOffset(20, 10)
+text.TextTransparency = 1
+text.Position = UDim2.fromScale(0.5, 0.5)
 
--- Purple energy ring
-local ring = Instance.new("Frame")
-ring.AnchorPoint = Vector2.new(0.5,0.5)
-ring.Position = UDim2.fromScale(0.5,0.5)
-ring.Size = UDim2.fromScale(0.05,0.05)
-ring.BackgroundTransparency = 1
-ring.Parent = main
+-- Bay vào giữa và xoay
+local intro = TweenService:Create(
+    text,
+    TweenInfo.new(
+        1.5,
+        Enum.EasingStyle.Back,
+        Enum.EasingDirection.Out
+    ),
+    {
+        Size = UDim2.fromOffset(650, 150),
+        Rotation = 0,
+        TextTransparency = 0
+    }
+)
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(1,0)
-corner.Parent = ring
+intro:Play()
 
-local ringStroke = Instance.new("UIStroke")
-ringStroke.Color = Color3.fromRGB(190,0,255)
-ringStroke.Thickness = 4
-ringStroke.Transparency = 0.1
-ringStroke.Parent = ring
-
--- INTRO
-TweenService:Create(ring,
-    TweenInfo.new(1.5,Enum.EasingStyle.Exponential,Enum.EasingDirection.Out),
-    {Size=UDim2.fromScale(0.9,0.9)}
-):Play()
-
-TweenService:Create(title,
-    TweenInfo.new(1.5,Enum.EasingStyle.Back,Enum.EasingDirection.Out),
-    {Rotation=0,TextTransparency=0}
-):Play()
-
-TweenService:Create(stroke,
-    TweenInfo.new(1.5),
-    {Transparency=0}
-):Play()
-
--- Neon pulse and rotation
-local running = true
+-- Neon pulse
 task.spawn(function()
-    while running and gui.Parent do
-        TweenService:Create(stroke,
-            TweenInfo.new(0.5,Enum.EasingStyle.Sine),
-            {Thickness=6}
+    while gui.Parent do
+        TweenService:Create(
+            glow,
+            TweenInfo.new(0.45),
+            {Thickness = 7}
         ):Play()
-        task.wait(0.5)
-        TweenService:Create(stroke,
-            TweenInfo.new(0.5,Enum.EasingStyle.Sine),
-            {Thickness=2}
+        task.wait(0.45)
+
+        TweenService:Create(
+            glow,
+            TweenInfo.new(0.45),
+            {Thickness = 3}
         ):Play()
-        task.wait(0.5)
+        task.wait(0.45)
     end
 end)
 
-task.wait(6)
+intro.Completed:Wait()
+task.wait(1.5)
 
--- EXIT: rotate and disappear
-local exit = TweenService:Create(title,
-    TweenInfo.new(1.5,Enum.EasingStyle.Quint,Enum.EasingDirection.In),
-    {Rotation=180,TextTransparency=1}
+-- Xoay và bay biến mất
+local outro = TweenService:Create(
+    text,
+    TweenInfo.new(
+        0.9,
+        Enum.EasingStyle.Quart,
+        Enum.EasingDirection.In
+    ),
+    {
+        Size = UDim2.fromOffset(900, 200),
+        Rotation = 180,
+        TextTransparency = 1
+    }
 )
 
-local exitStroke = TweenService:Create(stroke,
-    TweenInfo.new(1.5),
-    {Transparency=1}
-)
+outro:Play()
+outro.Completed:Wait()
 
-local exitRing = TweenService:Create(ring,
-    TweenInfo.new(1.5),
-    {Size=UDim2.fromScale(1.3,1.3)}
-)
-
-exit:Play()
-exitStroke:Play()
-exitRing:Play()
-
-task.wait(1.6)
-running = false
 gui:Destroy()
