@@ -1940,15 +1940,22 @@ do
         local chest, dist = nil, nil
         if teleChestOn then chest, dist = findNextChest() end
         currentChest = chest
-        chestButton.Visible = chest ~= nil
+        chestButton.Visible = teleChestOn
         if chest then
             chestButton.Text = "Hiện Rương\n" .. chest.Name .. " (" .. math.floor(dist) .. ")"
+        else
+            chestButton.Text = "Hết Chest\nTele về"
         end
     end
 
     MakeDraggable(chestButton, chestButton, function()
         local chest = currentChest
-        if not teleChestOn or autoChestBusy or not chest or not chest.Parent then return end
+        if not teleChestOn or autoChestBusy then return end
+        if not chest then
+            teleFarmTo(getCFrameOf(Workspace:FindFirstChild("_Raft")))
+            return
+        end
+        if not chest.Parent then return end
         task.spawn(function()
             openChest(chest, function() return teleChestOn and ScreenGui.Parent ~= nil end)
             refreshChestButton()
@@ -1974,16 +1981,22 @@ do
 
     AddToggle(FarmPage, "Tele Mở Rương", 1, setTeleChest)
 
-    local returnCF = nil
-
-    local function returnToOldPosition()
-        local hrp = hrpOfMe()
-        if hrp and returnCF then
-            pcall(function()
-                hrp.CFrame = returnCF
-            end)
-        end
-        returnCF = nil
+    local function openChestRemote(chest)
+        local prompt = chest:FindFirstChild("OpenCrate", true)
+        if not (prompt and prompt:IsA("ProximityPrompt")) then return false end
+        local ok, err = pcall(function()
+            local oldDistance = prompt.MaxActivationDistance
+            local oldSight = prompt.RequiresLineOfSight
+            prompt.MaxActivationDistance = math.huge
+            prompt.RequiresLineOfSight = false
+            prompt.HoldDuration = 0
+            fireproximityprompt(prompt)
+            task.wait(0.2)
+            prompt.MaxActivationDistance = oldDistance
+            prompt.RequiresLineOfSight = oldSight
+        end)
+        if not ok then warn("[HAVRIX] Mở rương lỗi: " .. tostring(err)) end
+        return true
     end
 
     local function setAutoChest(state)
@@ -1994,26 +2007,23 @@ do
         local run = autoChestRun
         if state then
             task.spawn(function()
+                local opened = setmetatable({}, { __mode = "k" })
                 local function running()
                     return autoChestOn and run == autoChestRun and ScreenGui.Parent ~= nil
                 end
                 while running() do
-                    local chest = findNextChest()
-                    if chest then
-                        local hrp = hrpOfMe()
-                        if hrp and not returnCF then
-                            returnCF = hrp.CFrame
+                    local crates = Workspace:FindFirstChild("_Crates")
+                    if crates then
+                        for _, chest in ipairs(crates:GetChildren()) do
+                            if not running() then break end
+                            if not opened[chest] and isChest(chest) and openChestRemote(chest) then
+                                opened[chest] = true
+                            end
                         end
-                        openChest(chest, running)
-                        task.wait(0.1)
-                    else
-                        returnToOldPosition()
-                        task.wait(1)
                     end
+                    task.wait(1)
                 end
             end)
-        else
-            returnToOldPosition()
         end
     end
 
