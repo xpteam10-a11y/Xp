@@ -51,7 +51,7 @@ local function Create(class, properties, parent)
 end
 
 local function Corner(parent, radius)
-    return Create("UICner" == class and "UICorner" or "UICorner", {
+    return Create("UICorner", {
         CornerRadius = UDim.new(0, radius)
     }, parent)
 end
@@ -358,7 +358,7 @@ local PageTitle = Create("TextLabel", {
     Size = UDim2.new(1, -14, 0, 20),
     Position = UDim2.new(0, 7, 0, 3),
     BackgroundTransparency = 1,
-    Text = "♛  TRANG CHỦ",
+    Text = "♛  THÔNG TIN",
     TextColor3 = BrightPurple,
     TextSize = 10.5,
     Font = Enum.Font.GothamBold,
@@ -446,156 +446,29 @@ local function SwitchTab(name)
     PageTitle.Text = "♛  " .. string.upper(name)
 end
 
-local function AddLabel(page, title, description)
-    local box = Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 38),
-        BackgroundColor3 = Card,
-        BorderSizePixel = 0,
-        ClipsDescendants = false
-    }, page)
-    Corner(box, 7)
-    Stroke(box, BorderColor, 1.2, 0.22)
+-- Tabs & Pages (Giữ Thông Tin + Tạo Kill, Main, Farm, Other, Esp)
+local InfoTab = AddTab("Thông Tin", "ⓘ", 1)
+local KillTab = AddTab("Kill", "⚔", 2)
+local MainTab = AddTab("Main", "◈", 3)
+local FarmTab = AddTab("Farm", "⚡", 4)
+local OtherTab = AddTab("Other", "⚙", 5)
+local EspTab = AddTab("Esp", "◎", 6)
 
-    Create("TextLabel", {
-        Size = UDim2.new(1, -14, 0, 15),
-        Position = UDim2.new(0, 7, 0, 4),
-        BackgroundTransparency = 1,
-        Text = title,
-        TextColor3 = White,
-        TextSize = 10,
-        Font = Enum.Font.GothamBold,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, box)
-
-    Create("TextLabel", {
-        Size = UDim2.new(1, -14, 0, 13),
-        Position = UDim2.new(0, 7, 0, 20),
-        BackgroundTransparency = 1,
-        Text = description,
-        TextColor3 = Gray,
-        TextSize = 8.5,
-        Font = Enum.Font.Gotham,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, box)
-
-    return box
-end
-
-local function AddToggle(page, title, description, callback)
-    local enabled = false
-
-    local box = Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 38),
-        BackgroundColor3 = Card,
-        BorderSizePixel = 0,
-        ClipsDescendants = false
-    }, page)
-    Corner(box, 7)
-    Stroke(box, BorderColor, 1.2, 0.22)
-
-    Create("TextLabel", {
-        Size = UDim2.new(1, -54, 0, 15),
-        Position = UDim2.new(0, 7, 0, 4),
-        BackgroundTransparency = 1,
-        Text = title,
-        TextColor3 = White,
-        TextSize = 10,
-        Font = Enum.Font.GothamBold,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, box)
-
-    Create("TextLabel", {
-        Size = UDim2.new(1, -54, 0, 13),
-        Position = UDim2.new(0, 7, 0, 20),
-        BackgroundTransparency = 1,
-        Text = description,
-        TextColor3 = Gray,
-        TextSize = 8.5,
-        Font = Enum.Font.Gotham,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd
-    }, box)
-
-    local toggle = Create("TextButton", {
-        Size = UDim2.new(0, 38, 0, 18),
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -7, 0.5, 0),
-        BackgroundColor3 = Color3.fromRGB(55, 50, 65),
-        Text = "",
-        AutoButtonColor = false
-    }, box)
-    Corner(toggle, 999)
-    Stroke(toggle, BrightPurple, 1, 0.35)
-
-    local circle = Create("Frame", {
-        Size = UDim2.new(0, 12, 0, 12),
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 3, 0.5, 0),
-        BackgroundColor3 = White,
-        BorderSizePixel = 0
-    }, toggle)
-    Corner(circle, 999)
-
-    toggle.MouseButton1Click:Connect(function()
-        enabled = not enabled
-        Tween(toggle, {
-            BackgroundColor3 = enabled and Purple or Color3.fromRGB(55, 50, 65)
-        }, 0.16)
-        Tween(circle, {
-            Position = enabled and UDim2.new(1, -15, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
-        }, 0.16)
-        if callback then
-            callback(enabled)
-        end
-    end)
-
-    return box
-end
-
--- Tabs & Pages
-local HomeTab = AddTab("Trang Chủ", "⌂", 1)
-local FeatureTab = AddTab("Tính Năng", "⚡", 2)
-local SettingsTab = AddTab("Cài Đặt", "⚙", 3)
-local InfoTab = AddTab("Thông Tin", "ⓘ", 4)
-local SupportTab = AddTab("Ủng Hộ", "♥", 5)
-
-local HomePage = CreatePage("Trang Chủ")
-local FeaturePage = CreatePage("Tính Năng")
-local SettingsPage = CreatePage("Cài Đặt")
 local InfoPage = CreatePage("Thông Tin")
-local SupportPage = CreatePage("Ủng Hộ")
+local KillPage = CreatePage("Kill")
+local MainPage = CreatePage("Main")
+local FarmPage = CreatePage("Farm")
+local OtherPage = CreatePage("Other")
+local EspPage = CreatePage("Esp")
 
-AddLabel(HomePage, "WELCOME TO HAVRIX", "Script Premium • Power by Passion")
-AddLabel(HomePage, "HAVRIX V1.1", "Giao diện Phantom Neon Dark Elite")
-AddLabel(HomePage, "SYSTEM STATUS", "HAVRIX UI is ready!")
-
-AddToggle(FeaturePage, "Auto Farm Tree", "Nút giao diện minh họa")
-AddToggle(FeaturePage, "Auto Collect", "Nút giao diện minh họa")
-AddToggle(FeaturePage, "Auto Sell", "Nút giao diện minh họa")
-AddToggle(FeaturePage, "Teleport", "Nút giao diện minh họa")
-
-AddLabel(SettingsPage, "GIAO DIỆN", "HAVRIX Phantom Neon")
-AddToggle(SettingsPage, "Hiệu ứng Neon", "Công tắc giao diện minh họa")
-AddToggle(SettingsPage, "Hiệu ứng chuyển động", "Công tắc giao diện minh họa")
-
-AddLabel(InfoPage, "ABOUT HAVRIX", "Premium Script Interface")
-AddLabel(InfoPage, "VERSION", "HAVRIX V1.1")
-AddLabel(InfoPage, "DESIGN", "Phantom Neon • Dark Elite")
-AddLabel(InfoPage, "AUTHOR", "HAVRIX Team")
-
-AddLabel(SupportPage, "THANK YOU!", "Cảm ơn bạn đã sử dụng HAVRIX.")
-AddLabel(SupportPage, "POWER BY PASSION", "HAVRIX • Premium UI")
-
-HomeTab.MouseButton1Click:Connect(function() SwitchTab("Trang Chủ") end)
-FeatureTab.MouseButton1Click:Connect(function() SwitchTab("Tính Năng") end)
-SettingsTab.MouseButton1Click:Connect(function() SwitchTab("Cài Đặt") end)
 InfoTab.MouseButton1Click:Connect(function() SwitchTab("Thông Tin") end)
-SupportTab.MouseButton1Click:Connect(function() SwitchTab("Ủng Hộ") end)
+KillTab.MouseButton1Click:Connect(function() SwitchTab("Kill") end)
+MainTab.MouseButton1Click:Connect(function() SwitchTab("Main") end)
+FarmTab.MouseButton1Click:Connect(function() SwitchTab("Farm") end)
+OtherTab.MouseButton1Click:Connect(function() SwitchTab("Other") end)
+EspTab.MouseButton1Click:Connect(function() SwitchTab("Esp") end)
 
-SwitchTab("Trang Chủ")
+SwitchTab("Thông Tin")
 
 -- Footer
 local Footer = Create("TextLabel", {
@@ -704,4 +577,4 @@ if workspace.CurrentCamera then
     workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(AdaptScreen)
 end
 
-print("[HAVRIX] UI V1.1 (400x260 Fixed Borders) Loaded Successfully")
+print("[HAVRIX] UI V1.1 (400x260 Clean Tabs) Loaded Successfully")
