@@ -800,85 +800,437 @@ do
     setTeleKillVisual = AddToggle(KillPage, "Tele Kill", 2, setTeleKill)
 end
 
--- Tab Esp: Esp Line, Esp Hologram
+-- Tab Esp: Esp Line, Esp Box, Esp Name, Esp Distance, Esp Xương, Esp Health, Esp Quantity, Esp Ray, Esp Hologram
 do
     local Workspace = game:GetService("Workspace")
     local RunService = game:GetService("RunService")
     local LocalPlayer = Player
+
+    local HAS_DRAWING = typeof(Drawing) == "table" and typeof(Drawing.new) == "function"
+    if not HAS_DRAWING then
+        warn("[HAVRIX] Executor không hỗ trợ Drawing API, các Esp 2D sẽ không hiển thị")
+    end
+
+    local ESP_PURPLE = Color3.fromRGB(191, 64, 255)
+    local ESP_BLACK = Color3.fromRGB(0, 0, 0)
+    local ESP_DARK = Color3.fromRGB(15, 0, 25)
+    local ESP_LOW = Color3.fromRGB(255, 70, 90)
+    local ESP_RAY_LENGTH = 20
+    local ESP_FEATURE_ORDER = { "Box", "Line", "Name", "Distance", "Health", "Skeleton", "Ray", "Hologram" }
+
+    local ESP_SKELETON_R15 = {
+        { "Head", "UpperTorso" },
+        { "UpperTorso", "LowerTorso" },
+        { "UpperTorso", "LeftUpperArm" }, { "LeftUpperArm", "LeftLowerArm" }, { "LeftLowerArm", "LeftHand" },
+        { "UpperTorso", "RightUpperArm" }, { "RightUpperArm", "RightLowerArm" }, { "RightLowerArm", "RightHand" },
+        { "LowerTorso", "LeftUpperLeg" }, { "LeftUpperLeg", "LeftLowerLeg" }, { "LeftLowerLeg", "LeftFoot" },
+        { "LowerTorso", "RightUpperLeg" }, { "RightUpperLeg", "RightLowerLeg" }, { "RightLowerLeg", "RightFoot" },
+    }
+    local ESP_SKELETON_R6 = {
+        { "Head", "Torso" },
+        { "Torso", "Left Arm" }, { "Torso", "Right Arm" },
+        { "Torso", "Left Leg" }, { "Torso", "Right Leg" },
+    }
+
+    local BOX_CORNERS = {}
+    for _, sx in ipairs({ -1, 1 }) do
+        for _, sy in ipairs({ -1, 1 }) do
+            for _, sz in ipairs({ -1, 1 }) do
+                table.insert(BOX_CORNERS, Vector3.new(sx, sy, sz))
+            end
+        end
+    end
+
+    local BOX_EDGES = {}
+    for i = 1, #BOX_CORNERS do
+        for j = i + 1, #BOX_CORNERS do
+            local a, b = BOX_CORNERS[i], BOX_CORNERS[j]
+            local diff = (a.X ~= b.X and 1 or 0) + (a.Y ~= b.Y and 1 or 0) + (a.Z ~= b.Z and 1 or 0)
+            if diff == 1 then
+                table.insert(BOX_EDGES, { i, j })
+            end
+        end
+    end
+
+    local espToggles = {
+        Line = false,
+        Box = false,
+        Name = false,
+        Distance = false,
+        Skeleton = false,
+        Health = false,
+        Quantity = false,
+        Ray = false,
+        Hologram = false,
+    }
+    local espRecords = {}
+    local espQuantity = nil
+    local espConnection = nil
+    local espErrWarned = false
 
     local function hrpOfMe()
         local c = LocalPlayer.Character
         return c and c:FindFirstChild("HumanoidRootPart")
     end
 
-    local ESP_GREEN = Color3.fromRGB(0, 255, 0)
-    local espLines = {}
-    local espHolo = {}
-    local espGui = nil
-    local espErrWarned = false
-    local espLineOn = false
-    local espHoloOn = false
-    local espConnection = nil
-
-    local function espGetGui()
-        if espGui and espGui.Parent then return espGui end
-        local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui")
-        espGui = Instance.new("ScreenGui")
-        espGui.Name = "HKM_ESP"
-        espGui.ResetOnSpawn = false
-        espGui.IgnoreGuiInset = true
-        espGui.DisplayOrder = 50
-        espGui.Parent = pg
-        return espGui
+    local function makeDraw(class, props)
+        local d = Drawing.new(class)
+        for k, v in pairs(props) do
+            d[k] = v
+        end
+        return d
     end
 
-    local function espGetLine(model)
-        local line = espLines[model]
-        if line and line.Parent then return line end
-        line = Instance.new("Frame")
-        line.BorderSizePixel = 0
-        line.Visible = false
-        line.AnchorPoint = Vector2.new(0.5, 0.5)
-        line.BackgroundColor3 = ESP_GREEN
-        line.Parent = espGetGui()
-        espLines[model] = line
-        return line
+    -- Hai lớp neon: viền đen dày bên dưới, tím neon mảnh bên trên
+    local function neonPair(class, thickness, extra)
+        local outline, neon = {}, {}
+        for k, v in pairs(extra or {}) do
+            outline[k] = v
+            neon[k] = v
+        end
+        outline.Color = ESP_BLACK
+        outline.Thickness = thickness + 2.2
+        outline.Transparency = 1
+        outline.ZIndex = 1
+        outline.Visible = false
+        neon.Color = ESP_PURPLE
+        neon.Thickness = thickness
+        neon.Transparency = 1
+        neon.ZIndex = 2
+        neon.Visible = false
+        return { makeDraw(class, outline), makeDraw(class, neon) }
     end
 
-    local function espHoloSet(model, on)
-        local h = espHolo[model]
-        if on then
-            if not h or h.Parent ~= model then
-                h = Instance.new("Highlight")
-                h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-                h.FillColor = ESP_GREEN
-                h.OutlineColor = ESP_GREEN
-                h.FillTransparency = 0.6
-                h.Adornee = model
-                h.Parent = model
-                espHolo[model] = h
+    local function neonText()
+        return makeDraw("Text", {
+            Text = "",
+            Size = 13,
+            Center = true,
+            Outline = true,
+            OutlineColor = ESP_BLACK,
+            Color = ESP_PURPLE,
+            Font = 2,
+            Transparency = 1,
+            ZIndex = 3,
+            Visible = false,
+        })
+    end
+
+    local function setPair(pair, props)
+        for _, d in ipairs(pair) do
+            for k, v in pairs(props) do
+                d[k] = v
             end
-        elseif h then
-            pcall(function() h:Destroy() end)
-            espHolo[model] = nil
         end
     end
 
-    local function espDrawLine(model, cam)
-        local line = espGetLine(model)
-        local cf = model:GetBoundingBox()
-        local rp = cam:WorldToViewportPoint(cf.Position)
-        local vs = cam.ViewportSize
-        if rp.Z > 0 then
-            local ax, ay = vs.X / 2, 0
-            local bx, by = rp.X, rp.Y
-            local dx, dy = bx - ax, by - ay
-            line.Position = UDim2.fromOffset((ax + bx) / 2, (ay + by) / 2)
-            line.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), 1.5)
-            line.Rotation = math.deg(math.atan2(dy, dx))
-            line.Visible = true
+    local function hidePair(pair)
+        setPair(pair, { Visible = false })
+    end
+
+    local function hideAll(tbl)
+        for _, d in pairs(tbl) do
+            d.Visible = false
+        end
+    end
+
+    local function destroyObjects(list)
+        for _, obj in ipairs(list) do
+            pcall(function()
+                if typeof(obj) == "Instance" then
+                    obj:Destroy()
+                else
+                    obj:Remove()
+                end
+            end)
+        end
+    end
+
+    local function destroyFeature(rec, key)
+        if rec.objs[key] then
+            destroyObjects(rec.objs[key])
+        end
+        rec.objs[key] = nil
+        rec.refs[key] = nil
+    end
+
+    local function destroyRecord(rec)
+        for key in pairs(rec.objs) do
+            destroyFeature(rec, key)
+        end
+    end
+
+    local BUILD = {}
+
+    BUILD.Box = function()
+        local p = neonPair("Square", 1.3, { Filled = false })
+        return p, p
+    end
+
+    BUILD.Line = function()
+        local p = neonPair("Line", 1.4)
+        return p, p
+    end
+
+    BUILD.Ray = function()
+        local p = neonPair("Line", 1.4)
+        return p, p
+    end
+
+    BUILD.Name = function()
+        local t = neonText()
+        return t, { t }
+    end
+
+    BUILD.Distance = function()
+        local t = neonText()
+        return t, { t }
+    end
+
+    BUILD.Health = function()
+        local outline = makeDraw("Square", { Filled = false, Color = ESP_BLACK, Thickness = 2.5, ZIndex = 1, Visible = false })
+        local bg = makeDraw("Square", { Filled = true, Color = ESP_DARK, ZIndex = 2, Visible = false })
+        local fill = makeDraw("Square", { Filled = true, Color = ESP_PURPLE, ZIndex = 3, Visible = false })
+        local refs = { outline = outline, bg = bg, fill = fill }
+        return refs, { outline, bg, fill }
+    end
+
+    BUILD.Skeleton = function(rec)
+        local list = {}
+        if rec.model:FindFirstChild("UpperTorso") then
+            list = ESP_SKELETON_R15
+        elseif rec.model:FindFirstChild("Torso") then
+            list = ESP_SKELETON_R6
+        end
+        local bones, objs = {}, {}
+        for _, pair in ipairs(list) do
+            local p = neonPair("Line", 1.2)
+            table.insert(bones, { a = pair[1], b = pair[2], p = p })
+            table.insert(objs, p[1])
+            table.insert(objs, p[2])
+        end
+        return bones, objs
+    end
+
+    BUILD.Hologram = function(rec)
+        local h = Instance.new("Highlight")
+        h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+        h.FillColor = ESP_PURPLE
+        h.OutlineColor = ESP_PURPLE
+        h.FillTransparency = 0.6
+        h.Adornee = rec.model
+        h.Parent = rec.model
+        return h, { h }
+    end
+
+    local function computeBox(model, cam, vs)
+        local ok, cf, size = pcall(model.GetBoundingBox, model)
+        if not ok or not cf or not size then
+            return nil
+        end
+        local camCF = cam.CFrame
+        local NEAR = 0.1
+        local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+        local function include(pc)
+            local sp = cam:WorldToViewportPoint(camCF:PointToWorldSpace(pc))
+            if sp.X < minX then minX = sp.X end
+            if sp.X > maxX then maxX = sp.X end
+            if sp.Y < minY then minY = sp.Y end
+            if sp.Y > maxY then maxY = sp.Y end
+        end
+        -- Đổi 8 đỉnh sang không gian camera, cắt các cạnh tại mặt phẳng gần để box không biến mất khi sát mod
+        local pts = {}
+        for i, c in ipairs(BOX_CORNERS) do
+            pts[i] = camCF:PointToObjectSpace(cf * Vector3.new(c.X * size.X / 2, c.Y * size.Y / 2, c.Z * size.Z / 2))
+        end
+        local anyFront = false
+        for _, pc in ipairs(pts) do
+            if pc.Z < -NEAR then
+                anyFront = true
+                include(pc)
+            end
+        end
+        for _, e in ipairs(BOX_EDGES) do
+            local a, b = pts[e[1]], pts[e[2]]
+            local aFront, bFront = a.Z < -NEAR, b.Z < -NEAR
+            if aFront ~= bFront then
+                local t = (-NEAR - a.Z) / (b.Z - a.Z)
+                include(a:Lerp(b, t))
+                anyFront = true
+            end
+        end
+        if not anyFront then
+            return nil
+        end
+        if maxX < 0 or maxY < 0 or minX > vs.X or minY > vs.Y then
+            return nil
+        end
+        return { minX = minX, minY = minY, maxX = maxX, maxY = maxY }
+    end
+
+    local function anchorPoint(rec, below)
+        if rec.box then
+            local y = below and (rec.box.maxY + 2) or (rec.box.minY - 14)
+            return Vector2.new((rec.box.minX + rec.box.maxX) / 2, y)
+        elseif rec.rootOn then
+            local y = below and (rec.rootPos.Y + 4) or (rec.rootPos.Y - 14)
+            return Vector2.new(rec.rootPos.X, y)
+        end
+        return nil
+    end
+
+    local UPDATE = {}
+
+    UPDATE.Box = function(rec, refs)
+        local box = rec.box
+        if not box then
+            hidePair(refs)
+            return
+        end
+        setPair(refs, {
+            Position = Vector2.new(box.minX, box.minY),
+            Size = Vector2.new(box.maxX - box.minX, box.maxY - box.minY),
+            Visible = true,
+        })
+    end
+
+    UPDATE.Line = function(rec, refs, cam, vs)
+        if rec.rootOn then
+            setPair(refs, {
+                From = Vector2.new(vs.X / 2, vs.Y),
+                To = Vector2.new(rec.rootPos.X, rec.rootPos.Y),
+                Visible = true,
+            })
         else
-            line.Visible = false
+            hidePair(refs)
+        end
+    end
+
+    UPDATE.Ray = function(rec, refs, cam)
+        local head = rec.model:FindFirstChild("Head")
+        if head and head:IsA("BasePart") then
+            local p1 = cam:WorldToViewportPoint(head.Position)
+            local p2 = cam:WorldToViewportPoint(head.Position + head.CFrame.LookVector * ESP_RAY_LENGTH)
+            if p1.Z > 0 and p2.Z > 0 then
+                setPair(refs, {
+                    From = Vector2.new(p1.X, p1.Y),
+                    To = Vector2.new(p2.X, p2.Y),
+                    Visible = true,
+                })
+                return
+            end
+        end
+        hidePair(refs)
+    end
+
+    UPDATE.Name = function(rec, text)
+        local anchor = anchorPoint(rec, false)
+        if anchor then
+            text.Text = rec.model.Name
+            text.Position = anchor
+            text.Visible = true
+        else
+            text.Visible = false
+        end
+    end
+
+    UPDATE.Distance = function(rec, text)
+        local anchor = anchorPoint(rec, true)
+        if anchor then
+            text.Text = string.format("%d studs", math.floor(rec.dist + 0.5))
+            text.Position = anchor
+            text.Visible = true
+        else
+            text.Visible = false
+        end
+    end
+
+    UPDATE.Health = function(rec, refs)
+        local hum = rec.humanoid
+        local box = rec.box
+        if not (box and hum and hum.MaxHealth > 0) then
+            hideAll(refs)
+            return
+        end
+        local ratio = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
+        local h = box.maxY - box.minY
+        local x = box.minX - 7
+        refs.outline.Position = Vector2.new(x - 1, box.minY - 1)
+        refs.outline.Size = Vector2.new(4, h + 2)
+        refs.outline.Visible = true
+        refs.bg.Position = Vector2.new(x, box.minY)
+        refs.bg.Size = Vector2.new(3, h)
+        refs.bg.Visible = true
+        refs.fill.Position = Vector2.new(x, box.minY + h * (1 - ratio))
+        refs.fill.Size = Vector2.new(3, h * ratio)
+        refs.fill.Color = ratio < 0.3 and ESP_LOW or ESP_PURPLE
+        refs.fill.Visible = true
+    end
+
+    UPDATE.Skeleton = function(rec, bones, cam)
+        for _, bone in ipairs(bones) do
+            local a = rec.model:FindFirstChild(bone.a)
+            local b = rec.model:FindFirstChild(bone.b)
+            local shown = false
+            if a and b and a:IsA("BasePart") and b:IsA("BasePart") then
+                local pa = cam:WorldToViewportPoint(a.Position)
+                local pb = cam:WorldToViewportPoint(b.Position)
+                if pa.Z > 0 and pb.Z > 0 then
+                    setPair(bone.p, {
+                        From = Vector2.new(pa.X, pa.Y),
+                        To = Vector2.new(pb.X, pb.Y),
+                        Visible = true,
+                    })
+                    shown = true
+                end
+            end
+            if not shown then
+                hidePair(bone.p)
+            end
+        end
+    end
+
+    UPDATE.Hologram = function() end
+
+    local function updateRecord(rec, cam, vs, myRoot)
+        local root = rec.root
+        local rp = cam:WorldToViewportPoint(root.Position)
+        rec.rootPos = rp
+        rec.rootOn = rp.Z > 0 and rp.X >= 0 and rp.X <= vs.X and rp.Y >= 0 and rp.Y <= vs.Y
+        rec.dist = myRoot and (root.Position - myRoot.Position).Magnitude or 0
+        rec.box = nil
+        if espToggles.Box or espToggles.Name or espToggles.Distance or espToggles.Health then
+            rec.box = computeBox(rec.model, cam, vs)
+        end
+        for _, key in ipairs(ESP_FEATURE_ORDER) do
+            local needsDrawing = key ~= "Hologram"
+            if espToggles[key] and (HAS_DRAWING or not needsDrawing) then
+                if not rec.refs[key] then
+                    local refs, objs = BUILD[key](rec)
+                    rec.refs[key] = refs
+                    rec.objs[key] = objs
+                end
+                UPDATE[key](rec, rec.refs[key], cam, vs)
+            elseif rec.refs[key] then
+                destroyFeature(rec, key)
+            end
+        end
+    end
+
+    local function espStopAll()
+        if espConnection then
+            espConnection:Disconnect()
+            espConnection = nil
+        end
+        for model, rec in pairs(espRecords) do
+            destroyRecord(rec)
+            espRecords[model] = nil
+        end
+        if espQuantity then
+            pcall(function()
+                espQuantity:Remove()
+            end)
+            espQuantity = nil
         end
     end
 
@@ -887,57 +1239,75 @@ do
         local myRoot = hrpOfMe()
         local debris = Workspace:FindFirstChild("_Debris")
         local npcFolder = debris and debris:FindFirstChild("NPCs")
+        local active = {}
+        local quantity = 0
+        local vs = cam and cam.ViewportSize
 
-        local alive = {}
-        if cam and myRoot and npcFolder then
+        if cam and npcFolder then
             for _, model in ipairs(npcFolder:GetDescendants()) do
-                if model:IsA("Model") and (model.Parent == npcFolder or model:FindFirstChildOfClass("Humanoid")) then
+                if model:IsA("Model") then
                     local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
-                    if root then
-                        alive[model] = true
-                        if espHoloOn then espHoloSet(model, true) end
-                        if espLineOn then espDrawLine(model, cam) end
+                    local hum = model:FindFirstChildOfClass("Humanoid")
+                    if root and root:IsA("BasePart") and (not hum or hum.Health > 0) then
+                        local rec = espRecords[model]
+                        if not rec then
+                            rec = { model = model, objs = {}, refs = {} }
+                            espRecords[model] = rec
+                        end
+                        rec.root = root
+                        rec.humanoid = hum
+                        active[model] = true
+                        local ok, err = pcall(updateRecord, rec, cam, vs, myRoot)
+                        if not ok and not espErrWarned then
+                            espErrWarned = true
+                            warn("[HAVRIX] ESP lỗi: " .. tostring(err))
+                        end
+                        if rec.rootOn then
+                            quantity += 1
+                        end
                     end
                 end
             end
         end
 
-        for model, line in pairs(espLines) do
-            if not (espLineOn and alive[model]) then
-                pcall(function() line:Destroy() end)
-                espLines[model] = nil
+        for model, rec in pairs(espRecords) do
+            if not active[model] then
+                destroyRecord(rec)
+                espRecords[model] = nil
             end
         end
-        for model in pairs(espHolo) do
-            if not (espHoloOn and alive[model]) then espHoloSet(model, false) end
-        end
-    end
 
-    local function espStop()
-        if espConnection then
-            espConnection:Disconnect()
-            espConnection = nil
-        end
-        for model, line in pairs(espLines) do
-            pcall(function() line:Destroy() end)
-            espLines[model] = nil
-        end
-        for model in pairs(espHolo) do
-            espHoloSet(model, false)
-        end
-        if espGui then
-            espGui:Destroy()
-            espGui = nil
+        if espToggles.Quantity and HAS_DRAWING and cam then
+            if not espQuantity then
+                espQuantity = neonText()
+            end
+            espQuantity.Text = "Mục tiêu trên màn hình: " .. quantity
+            espQuantity.Position = Vector2.new(vs.X / 2, 30)
+            espQuantity.Visible = true
+        elseif espQuantity then
+            pcall(function()
+                espQuantity:Remove()
+            end)
+            espQuantity = nil
         end
     end
 
     local function espUpdate()
-        if not (espLineOn or espHoloOn) then
-            espStop()
-        elseif not espConnection then
+        local any = false
+        for _, on in pairs(espToggles) do
+            if on then
+                any = true
+                break
+            end
+        end
+        if not any then
+            espStopAll()
+            return
+        end
+        if not espConnection then
             espConnection = RunService.RenderStepped:Connect(function()
                 if not ScreenGui.Parent then
-                    espStop()
+                    espStopAll()
                     return
                 end
                 local ok, err = pcall(espStep)
@@ -949,15 +1319,24 @@ do
         end
     end
 
-    AddToggle(EspPage, "Esp Line", 1, function(state)
-        espLineOn = state
-        espUpdate()
-    end)
+    local function espSet(key)
+        return function(state)
+            espToggles[key] = state == true
+            espUpdate()
+        end
+    end
 
-    AddToggle(EspPage, "Esp Hologram", 2, function(state)
-        espHoloOn = state
-        espUpdate()
-    end)
+    AddToggle(EspPage, "Esp Line", 1, espSet("Line"))
+    AddToggle(EspPage, "Esp Box", 2, espSet("Box"))
+    AddToggle(EspPage, "Esp Name", 3, espSet("Name"))
+    AddToggle(EspPage, "Esp Distance", 4, espSet("Distance"))
+    AddToggle(EspPage, "Esp Xương", 5, espSet("Skeleton"))
+    AddToggle(EspPage, "Esp Health", 6, espSet("Health"))
+    AddToggle(EspPage, "Esp Quantity", 7, espSet("Quantity"))
+    AddToggle(EspPage, "Esp Ray", 8, espSet("Ray"))
+    AddToggle(EspPage, "Esp Hologram", 9, espSet("Hologram"))
+
+    ScreenGui.Destroying:Connect(espStopAll)
 end
 
 -- Tab Other: Fly Air, Speed, Night Vision, Fix Lag
