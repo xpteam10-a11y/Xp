@@ -735,29 +735,24 @@ do
             teleKillSession += 1
             local session = teleKillSession
             task.spawn(function()
-                local startHrp = hrpOfMe()
-                if not startHrp then
-                    teleKillOn = false
-                    setTeleKillVisual(false)
-                    return
-                end
-                local originPos = startHrp.Position
                 local target = nil
                 local angle = 0
                 local last = os.clock()
 
                 while teleKillOn and session == teleKillSession and ScreenGui.Parent do
                     local hrp = hrpOfMe()
-                    if not hrp then break end
+                    if not hrp then
+                        target = nil
+                        task.wait(0.2)
+                        continue
+                    end
                     if not (target and frtIsAlive(target) and teleKillRoot(target)) then
-                        target = teleKillNearest(originPos)
+                        target = teleKillNearest(hrp.Position)
                         if target then
                             local troot = teleKillRoot(target)
                             local back = -troot.CFrame.LookVector
                             angle = math.atan2(back.Z, back.X)
                             last = os.clock()
-                        else
-                            break
                         end
                     end
                     if target then
