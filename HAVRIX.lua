@@ -446,6 +446,44 @@ local function SwitchTab(name)
     PageTitle.Text = "♛  " .. string.upper(name)
 end
 
+local function AddInfoCard(page, title, value, order)
+    local box = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 38),
+        BackgroundColor3 = Card,
+        BorderSizePixel = 0,
+        ClipsDescendants = false,
+        LayoutOrder = order or 1
+    }, page)
+    Corner(box, 7)
+    Stroke(box, BorderColor, 1.2, 0.22)
+
+    Create("TextLabel", {
+        Size = UDim2.new(0.42, -8, 1, 0),
+        Position = UDim2.new(0, 8, 0, 0),
+        BackgroundTransparency = 1,
+        Text = title,
+        TextColor3 = Gray,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd
+    }, box)
+
+    local valueLabel = Create("TextLabel", {
+        Size = UDim2.new(0.58, -10, 1, 0),
+        Position = UDim2.new(0.42, 0, 0, 0),
+        BackgroundTransparency = 1,
+        Text = tostring(value),
+        TextColor3 = White,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        TextTruncate = Enum.TextTruncate.AtEnd
+    }, box)
+
+    return valueLabel
+end
+
 -- Tabs & Pages (Giữ Thông Tin + Tạo Kill, Main, Farm, Other, Esp)
 local InfoTab = AddTab("Thông Tin", "ⓘ", 1)
 local KillTab = AddTab("Kill", "⚔", 2)
@@ -460,6 +498,38 @@ local MainPage = CreatePage("Main")
 local FarmPage = CreatePage("Farm")
 local OtherPage = CreatePage("Other")
 local EspPage = CreatePage("Esp")
+
+-- Nội dung Tab Thông Tin
+AddInfoCard(InfoPage, "Script", "HAVRIX UI V1.1", 1)
+local UserLabel = AddInfoCard(
+    InfoPage,
+    "Tên người dùng",
+    Player and (Player.DisplayName .. " (@" .. Player.Name .. ")") or "Guest",
+    2
+)
+local PlayerCountLabel = AddInfoCard(
+    InfoPage,
+    "Người trong map",
+    tostring(#Players:GetPlayers()) .. "/" .. tostring(Players.MaxPlayers),
+    3
+)
+
+local function RefreshPlayerCount()
+    if PlayerCountLabel and PlayerCountLabel.Parent then
+        PlayerCountLabel.Text = tostring(#Players:GetPlayers()) .. "/" .. tostring(Players.MaxPlayers)
+    end
+end
+
+Players.PlayerAdded:Connect(RefreshPlayerCount)
+Players.PlayerRemoving:Connect(RefreshPlayerCount)
+
+if Player then
+    Player:GetPropertyChangedSignal("DisplayName"):Connect(function()
+        if UserLabel and UserLabel.Parent then
+            UserLabel.Text = Player.DisplayName .. " (@" .. Player.Name .. ")"
+        end
+    end)
+end
 
 InfoTab.MouseButton1Click:Connect(function() SwitchTab("Thông Tin") end)
 KillTab.MouseButton1Click:Connect(function() SwitchTab("Kill") end)
@@ -577,4 +647,4 @@ if workspace.CurrentCamera then
     workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(AdaptScreen)
 end
 
-print("[HAVRIX] UI V1.1 (400x260 Clean Tabs) Loaded Successfully")
+print("[HAVRIX] UI V1.1 (400x260 Info Ready) Loaded Successfully")
