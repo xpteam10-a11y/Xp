@@ -2030,6 +2030,99 @@ do
     AddToggle(FarmPage, "Auto Mở Rương", 2, setAutoChest)
 end
 
+-- Tab Farm: Farm Seashell
+do
+    local Workspace = game:GetService("Workspace")
+    local LocalPlayer = Player
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function getCFrameOf(inst)
+        if not inst then return nil end
+        if inst:IsA("Model") then
+            local ok, cf = pcall(function() return inst:GetPivot() end)
+            if ok then return cf end
+        elseif inst:IsA("BasePart") then
+            return inst.CFrame
+        end
+        return nil
+    end
+
+    local function teleFarmTo(cf)
+        local hrp = hrpOfMe()
+        if hrp and cf then
+            pcall(function()
+                hrp.CFrame = cf + Vector3.new(0, 3, 0)
+            end)
+        end
+    end
+
+    local seaShellRunning = false
+    local SEASHELL_RANGE = 300
+
+    local function seaShellRun()
+        if seaShellRunning then return end
+        local startHrp = hrpOfMe()
+        if not startHrp then
+            warn("[HAVRIX] Chưa có nhân vật")
+            return
+        end
+        seaShellRunning = true
+        local origin = startHrp.CFrame
+        task.spawn(function()
+            local visited = {}
+            while ScreenGui.Parent do
+                local hrp = hrpOfMe()
+                if not hrp then break end
+                local bestCF, bestD, bestObj = nil, SEASHELL_RANGE, nil
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if not visited[obj] and (obj:IsA("Model") or obj:IsA("BasePart"))
+                        and string.find(string.lower(obj.Name), "seashell", 1, true) then
+                        local cf = getCFrameOf(obj)
+                        if cf then
+                            local d = (cf.Position - hrp.Position).Magnitude
+                            if d <= bestD then
+                                bestD = d
+                                bestCF = cf
+                                bestObj = obj
+                            end
+                        end
+                    end
+                end
+                if not bestObj then break end
+                visited[bestObj] = true
+                teleFarmTo(bestCF)
+                task.wait(0.15)
+            end
+            local hrpEnd = hrpOfMe()
+            if hrpEnd then
+                pcall(function()
+                    hrpEnd.CFrame = origin
+                end)
+            end
+            seaShellRunning = false
+        end)
+    end
+
+    local seaShellButton = Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 32),
+        BackgroundColor3 = Card,
+        Text = "Farm Seashell",
+        TextColor3 = White,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        LayoutOrder = 3
+    }, FarmPage)
+    Corner(seaShellButton, 7)
+    Stroke(seaShellButton, BorderColor, 1.2, 0.22)
+
+    seaShellButton.MouseButton1Click:Connect(seaShellRun)
+end
+
 -- Footer
 local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
