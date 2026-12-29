@@ -1426,6 +1426,7 @@ do
     local frtRunning = false
 
     local frtTarget = nil
+    local frtMode = "Kéo"
 
     local function frtIsAlive(mob)
         if not (mob and mob.Parent) then return false end
@@ -1477,7 +1478,7 @@ do
             local dist = delta.Magnitude
             if dist <= 1.5 then return end
             local step = FRT_SPEED * dt
-            local newPos = dist <= step and goal.Position or (cf.Position + delta.Unit * step)
+            local newPos = (frtMode == "Tele" or dist <= step) and goal.Position or (cf.Position + delta.Unit * step)
             frtTarget:PivotTo(CFrame.lookAt(newPos, newPos + flat))
         end)
     end
@@ -1499,6 +1500,103 @@ do
     end
 
     AddToggle(KillPage, "FRT Trước Mặt", 3, setFrt)
+
+    local modeButton = Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 32),
+        BackgroundColor3 = Card,
+        Text = "Kiểu FRT: " .. frtMode,
+        TextColor3 = White,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        LayoutOrder = 4
+    }, KillPage)
+    Corner(modeButton, 7)
+    Stroke(modeButton, BorderColor, 1.2, 0.22)
+
+    local overlay = Create("TextButton", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundColor3 = Color3.new(0, 0, 0),
+        BackgroundTransparency = 0.45,
+        Text = "",
+        AutoButtonColor = false,
+        Visible = false,
+        ZIndex = 10
+    }, Main)
+    Corner(overlay, 12)
+
+    local window = Create("Frame", {
+        Size = UDim2.new(0, 190, 0, 118),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        BackgroundColor3 = Panel,
+        BorderSizePixel = 0,
+        Active = true
+    }, overlay)
+    Corner(window, 9)
+    Stroke(window, BrightPurple, 1.5, 0.1)
+
+    Create("TextLabel", {
+        Size = UDim2.new(1, -40, 0, 28),
+        Position = UDim2.new(0, 10, 0, 2),
+        BackgroundTransparency = 1,
+        Text = "Chọn kiểu FRT",
+        TextColor3 = BrightPurple,
+        TextSize = 11,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, window)
+
+    local closeWindow = Create("TextButton", {
+        Size = UDim2.new(0, 22, 0, 22),
+        Position = UDim2.new(1, -28, 0, 5),
+        BackgroundColor3 = Card,
+        Text = "×",
+        TextColor3 = White,
+        TextSize = 14,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false
+    }, window)
+    Corner(closeWindow, 6)
+
+    local options = {}
+
+    local function selectMode(mode)
+        frtMode = mode
+        frtLastT = nil
+        modeButton.Text = "Kiểu FRT: " .. mode
+        for name, button in pairs(options) do
+            button.BackgroundColor3 = name == mode and Purple or Card
+        end
+        overlay.Visible = false
+    end
+
+    for order, mode in ipairs({ "Tele", "Kéo" }) do
+        local option = Create("TextButton", {
+            Size = UDim2.new(1, -20, 0, 34),
+            Position = UDim2.new(0, 10, 0, 34 + (order - 1) * 40),
+            BackgroundColor3 = Card,
+            Text = mode,
+            TextColor3 = White,
+            TextSize = 11,
+            Font = Enum.Font.GothamBold,
+            AutoButtonColor = false
+        }, window)
+        Corner(option, 7)
+        options[mode] = option
+        option.MouseButton1Click:Connect(function()
+            selectMode(mode)
+        end)
+    end
+
+    selectMode(frtMode)
+
+    modeButton.MouseButton1Click:Connect(function()
+        overlay.Visible = true
+    end)
+    closeWindow.MouseButton1Click:Connect(function()
+        overlay.Visible = false
+    end)
 end
 
 -- Footer
