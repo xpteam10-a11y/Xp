@@ -806,10 +806,8 @@ do
     local RunService = game:GetService("RunService")
     local LocalPlayer = Player
 
-    local HAS_DRAWING = typeof(Drawing) == "table" and typeof(Drawing.new) == "function"
-    if not HAS_DRAWING then
-        warn("[HAVRIX] Executor không hỗ trợ Drawing API, các Esp 2D sẽ không hiển thị")
-    end
+    -- ESP 2D dùng Frame/TextLabel của Roblox (không cần Drawing API) nên luôn khả dụng
+    local HAS_DRAWING = true
 
     local ESP_PURPLE = Color3.fromRGB(191, 64, 255)
     local ESP_BLACK = Color3.fromRGB(0, 0, 0)
@@ -873,12 +871,123 @@ do
         return c and c:FindFirstChild("HumanoidRootPart")
     end
 
-    local function makeDraw(class, props)
-        local d = Drawing.new(class)
-        for k, v in pairs(props) do
-            d[k] = v
+    -- Lớp vẽ 2D bằng Frame/TextLabel, giữ API giống Drawing (Visible, From, To, Position, Size, Text...)
+    local espRoot = nil
+    local function getEspRoot()
+        if espRoot and espRoot.Parent then
+            return espRoot
         end
-        return d
+        espRoot = Instance.new("ScreenGui")
+        espRoot.Name = "HAVRIX_ESP"
+        espRoot.ResetOnSpawn = false
+        espRoot.IgnoreGuiInset = true
+        espRoot.DisplayOrder = 50
+        espRoot.Parent = ParentGui
+        return espRoot
+    end
+
+    local GuiDraw = {}
+    local applyGuiDraw
+
+    GuiDraw.__index = function(t, k)
+        if k == "Remove" then
+            return GuiDraw.Remove
+        end
+        return rawget(t, "_props")[k]
+    end
+
+    GuiDraw.__newindex = function(t, k, v)
+        rawget(t, "_props")[k] = v
+        applyGuiDraw(t)
+    end
+
+    GuiDraw.Remove = function(t)
+        local inst = rawget(t, "_inst")
+        if inst then
+            pcall(function() inst:Destroy() end)
+        end
+        rawset(t, "_inst", nil)
+    end
+
+    applyGuiDraw = function(t)
+        local inst = rawget(t, "_inst")
+        if not inst then return end
+        local p = rawget(t, "_props")
+        local class = rawget(t, "_class")
+        local color = p.Color or Color3.new(1, 1, 1)
+        local opacity = p.Transparency or 1
+        inst.ZIndex = p.ZIndex or 1
+        inst.Visible = p.Visible == true
+
+        if class == "Line" then
+            local a = p.From or Vector2.zero
+            local b = p.To or Vector2.zero
+            local d = b - a
+            inst.AnchorPoint = Vector2.new(0.5, 0.5)
+            inst.Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2)
+            inst.Size = UDim2.fromOffset(d.Magnitude, p.Thickness or 1)
+            inst.Rotation = math.deg(math.atan2(d.Y, d.X))
+            inst.BackgroundColor3 = color
+            inst.BackgroundTransparency = 1 - opacity
+        elseif class == "Square" then
+            local pos = p.Position or Vector2.zero
+            local size = p.Size or Vector2.zero
+            inst.AnchorPoint = Vector2.zero
+            inst.Position = UDim2.fromOffset(pos.X, pos.Y)
+            inst.Size = UDim2.fromOffset(size.X, size.Y)
+            local stroke = inst:FindFirstChildOfClass("UIStroke")
+            if p.Filled then
+                inst.BackgroundColor3 = color
+                inst.BackgroundTransparency = 1 - opacity
+                if stroke then
+                    stroke.Transparency = 1
+                end
+            else
+                inst.BackgroundTransparency = 1
+                if not stroke then
+                    stroke = Instance.new("UIStroke")
+                    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                    stroke.Parent = inst
+                end
+                stroke.Color = color
+                stroke.Thickness = p.Thickness or 1
+                stroke.Transparency = 1 - opacity
+            end
+        else
+            local pos = p.Position or Vector2.zero
+            inst.Text = p.Text or ""
+            inst.TextSize = p.Size or 13
+            inst.TextColor3 = color
+            inst.TextTransparency = 1 - opacity
+            inst.AnchorPoint = p.Center and Vector2.new(0.5, 0) or Vector2.zero
+            inst.Position = UDim2.fromOffset(pos.X, pos.Y)
+            inst.TextXAlignment = p.Center and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
+            inst.TextYAlignment = Enum.TextYAlignment.Top
+            inst.TextStrokeTransparency = p.Outline and 0 or 1
+            inst.TextStrokeColor3 = p.OutlineColor or Color3.new(0, 0, 0)
+        end
+    end
+
+    local function makeDraw(class, props)
+        local inst
+        if class == "Text" then
+            inst = Instance.new("TextLabel")
+            inst.BackgroundTransparency = 1
+            inst.Font = Enum.Font.GothamBold
+            inst.Size = UDim2.fromOffset(600, 40)
+        else
+            inst = Instance.new("Frame")
+            inst.BackgroundTransparency = 1
+        end
+        inst.BorderSizePixel = 0
+        inst.Visible = false
+        inst.Parent = getEspRoot()
+        local t = setmetatable({ _class = class, _props = {}, _inst = inst }, GuiDraw)
+        for k, v in pairs(props) do
+            t._props[k] = v
+        end
+        applyGuiDraw(t)
+        return t
     end
 
     -- Hai lớp neon: viền đen dày bên dưới, tím neon mảnh bên trên
@@ -1231,6 +1340,12 @@ do
                 espQuantity:Remove()
             end)
             espQuantity = nil
+        end
+        if espRoot then
+            pcall(function()
+                espRoot:Destroy()
+            end)
+            espRoot = nil
         end
     end
 
