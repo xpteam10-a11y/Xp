@@ -1599,6 +1599,241 @@ do
     end)
 end
 
+-- Tab Main: Tele Farm Lửa, Tele Farm Nén
+do
+    local Workspace = game:GetService("Workspace")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local LocalPlayer = Player
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function getCFrameOf(inst)
+        if not inst then return nil end
+        if inst:IsA("Model") then
+            local ok, cf = pcall(function() return inst:GetPivot() end)
+            if ok then return cf end
+        elseif inst:IsA("BasePart") then
+            return inst.CFrame
+        end
+        return nil
+    end
+
+    local TeleFarmCfg = {
+        Range = math.huge,
+        Delay = 0.14,
+        OffsetY = 3,
+    }
+    local TELE_FARM_ITEMS = {
+        ["Bamboo"] = true,
+        ["Chair"] = true,
+        ["table"] = true,
+        ["Wooden Pallete"] = true,
+        ["Wooden Plank"] = true,
+        ["Wooden"] = true,
+        ["Log"] = true,
+        ["Bench"] = true,
+    }
+    local teleFarmOn = false
+    local teleFarmRunning = false
+
+    local function teleFarmTo(cf)
+        local hrp = hrpOfMe()
+        if hrp and cf then
+            pcall(function()
+                hrp.CFrame = cf + Vector3.new(0, TeleFarmCfg.OffsetY, 0)
+            end)
+        end
+    end
+
+    local function teleFarmGetRemote(name)
+        local events = ReplicatedStorage:FindFirstChild("Events")
+        local gameplay = events and events:FindFirstChild("Gameplay")
+        return gameplay and gameplay:FindFirstChild(name)
+    end
+
+    local function teleFarmStep()
+        local hrp = hrpOfMe()
+        if not hrp then return end
+        local carryables = Workspace:FindFirstChild("_Carryables")
+        local raft = Workspace:FindFirstChild("_Raft")
+        if not (carryables and raft) then return end
+        local pickRemote = teleFarmGetRemote("PickUpCarryable")
+        local dropRemote = teleFarmGetRemote("DropCarryable")
+        if not (pickRemote and dropRemote) then return end
+
+        local origin = hrp.Position
+        for _, item in ipairs(carryables:GetChildren()) do
+            if not (teleFarmOn and ScreenGui.Parent) then break end
+            if TELE_FARM_ITEMS[item.Name] then
+                local itemCF = getCFrameOf(item)
+                if itemCF and (itemCF.Position - (hrpOfMe() or hrp).Position).Magnitude <= TeleFarmCfg.Range then
+                    teleFarmTo(itemCF)
+                    task.wait(TeleFarmCfg.Delay)
+                    local args = { item }
+                    pcall(function()
+                        pickRemote:FireServer(table.unpack(args))
+                    end)
+                    task.wait(TeleFarmCfg.Delay)
+
+                    teleFarmTo(getCFrameOf(raft))
+                    task.wait(TeleFarmCfg.Delay)
+                    pcall(function()
+                        dropRemote:FireServer()
+                    end)
+                    task.wait(TeleFarmCfg.Delay)
+                end
+            end
+        end
+    end
+
+    local function setTeleFarm(state)
+        teleFarmOn = (state == true)
+        if teleFarmOn and not teleFarmRunning then
+            teleFarmRunning = true
+            task.spawn(function()
+                while teleFarmOn and ScreenGui.Parent do
+                    pcall(teleFarmStep)
+                    task.wait(0.1)
+                end
+                teleFarmRunning = false
+            end)
+        end
+    end
+
+    local TeleFarmNenCfg = {
+        Range = math.huge,
+        Delay = 0.14,
+    }
+    local TELE_FARM_NEN_ITEMS = {
+        "Bamboo",
+        "Chair",
+        "Table",
+        "Wooden Pallete",
+        "Wooden Plank",
+        "Wooden",
+        "Log",
+        "Metal",
+        "Sheet",
+        "Barrel",
+        "Military",
+        "Shell",
+        "Rusty",
+        "Anchor",
+        "Pipe",
+        "Bench",
+        "Steel",
+        "Bar",
+    }
+
+    local function teleFarmNenMatch(name)
+        if string.find(name, "Spear", 1, true) then return false end
+        for _, keyword in ipairs(TELE_FARM_NEN_ITEMS) do
+            if string.find(name, keyword, 1, true) then
+                return true
+            end
+        end
+        return false
+    end
+    local teleFarmNenOn = false
+    local teleFarmNenRunning = false
+    local teleFarmNenDone = setmetatable({}, { __mode = "k" })
+
+    local nenPartTargetCache = nil
+    local function teleFarmNenGetTargetCF()
+        if not (nenPartTargetCache and nenPartTargetCache.Parent) then
+            nenPartTargetCache = Workspace:FindFirstChild("PartTarget", true)
+        end
+        return getCFrameOf(nenPartTargetCache)
+    end
+
+    local function teleFarmNenWaitArrive()
+        for _ = 1, 30 do
+            local cf = teleFarmNenGetTargetCF()
+            local hrp = hrpOfMe()
+            if not (cf and hrp) then return end
+            if (hrp.Position - cf.Position).Magnitude < 8 then return end
+            teleFarmTo(cf)
+            task.wait(0.05)
+        end
+    end
+
+    local function teleFarmNenAtTarget(item)
+        local targetCF = teleFarmNenGetTargetCF()
+        if not targetCF then
+            return teleFarmNenDone[item] == true
+        end
+        local itemCF = getCFrameOf(item)
+        if not itemCF then return false end
+        return (itemCF.Position - targetCF.Position).Magnitude < 20
+    end
+
+    local function teleFarmNenStep()
+        local hrp = hrpOfMe()
+        if not hrp then return end
+        local carryables = Workspace:FindFirstChild("_Carryables")
+        if not carryables then return end
+        local pickRemote = teleFarmGetRemote("PickUpCarryable")
+        local dropRemote = teleFarmGetRemote("DropCarryable")
+        if not (pickRemote and dropRemote) then return end
+
+        local origin = hrp.Position
+        for _, item in ipairs(carryables:GetChildren()) do
+            if not (teleFarmNenOn and ScreenGui.Parent) then break end
+            if teleFarmNenMatch(item.Name) and not teleFarmNenAtTarget(item) then
+                local itemCF = getCFrameOf(item)
+                if itemCF and (itemCF.Position - (hrpOfMe() or hrp).Position).Magnitude <= TeleFarmNenCfg.Range then
+                    teleFarmTo(itemCF)
+                    task.wait(TeleFarmNenCfg.Delay)
+                    local args = { item }
+                    pcall(function()
+                        pickRemote:FireServer(table.unpack(args))
+                    end)
+                    task.wait(TeleFarmNenCfg.Delay)
+
+                    local targetCF = teleFarmNenGetTargetCF()
+                    if not targetCF then
+                        teleFarmNenDone[item] = true
+                    end
+                    if targetCF then
+                        teleFarmTo(targetCF)
+                        teleFarmNenWaitArrive()
+                    end
+                    task.wait(TeleFarmNenCfg.Delay)
+                    pcall(function()
+                        dropRemote:FireServer()
+                    end)
+                    task.wait(TeleFarmNenCfg.Delay)
+                end
+            end
+        end
+    end
+
+    local function setTeleFarmNen(state)
+        teleFarmNenOn = (state == true)
+        if teleFarmNenOn then
+            for k in pairs(teleFarmNenDone) do
+                teleFarmNenDone[k] = nil
+            end
+        end
+        if teleFarmNenOn and not teleFarmNenRunning then
+            teleFarmNenRunning = true
+            task.spawn(function()
+                while teleFarmNenOn and ScreenGui.Parent do
+                    pcall(teleFarmNenStep)
+                    task.wait(0.1)
+                end
+                teleFarmNenRunning = false
+            end)
+        end
+    end
+
+    AddToggle(MainPage, "Tele Farm Lửa", 2, setTeleFarm)
+    AddToggle(MainPage, "Tele Farm Nén", 3, setTeleFarmNen)
+end
+
 -- Footer
 local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
