@@ -1617,6 +1617,54 @@ do
     end)
 end
 
+-- Tab Kill: Humanoid 360%
+do
+    local Workspace = game:GetService("Workspace")
+    local RunService = game:GetService("RunService")
+
+    local HUMANOID360_SPEED = 3600
+    local humanoid360Conn = nil
+
+    local function humanoid360Stop()
+        if humanoid360Conn then
+            humanoid360Conn:Disconnect()
+            humanoid360Conn = nil
+        end
+    end
+
+    local function humanoid360Step(dt)
+        local debris = Workspace:FindFirstChild("_Debris")
+        local npcs = debris and debris:FindFirstChild("NPCs")
+        if not npcs then return end
+        local step = math.rad(HUMANOID360_SPEED) * dt
+        for _, obj in ipairs(npcs:GetDescendants()) do
+            if obj:IsA("Model") and obj:FindFirstChildWhichIsA("BasePart", true) then
+                pcall(function()
+                    obj:PivotTo(obj:GetPivot() * CFrame.Angles(0, step, 0))
+                end)
+            end
+        end
+    end
+
+    local function setHumanoid360(state)
+        humanoid360Stop()
+        if state == true then
+            humanoid360Conn = RunService.Heartbeat:Connect(function(dt)
+                if not ScreenGui.Parent then
+                    humanoid360Stop()
+                    return
+                end
+                pcall(humanoid360Step, math.min(dt, 0.1))
+            end)
+        end
+    end
+
+    AddToggle(KillPage, "Humanoid 360%", 5, setHumanoid360)
+    AddSlider(KillPage, "Tốc độ xoay", 360, 7200, HUMANOID360_SPEED, 6, function(value)
+        HUMANOID360_SPEED = value
+    end)
+end
+
 -- Tab Main: Tele Farm Lửa, Tele Farm Nén
 do
     local Workspace = game:GetService("Workspace")
