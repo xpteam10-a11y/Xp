@@ -2903,6 +2903,161 @@ do
     AddToggle(MainPage, "Auto Kho Quả - Thịt", 5, setKhoQua)
 end
 
+-- Tab Main: Auto Bắn, Cầm Lên Tay All Súng
+do
+    local Workspace = game:GetService("Workspace")
+
+    local GUN_NAMES = { "Snowball Launcher", "Crossbow", "Flintlock", "Ghost Blaster", "Bone Rifle", "Rifle", "Blunderbuss", "Shinobi Magic Scroll" }
+
+    local autoGunOn = false
+    local autoGunSession = 0
+
+    local function autoGunStep()
+        local character = Player.Character
+        local hum = character and character:FindFirstChildOfClass("Humanoid")
+        local backpack = Player:FindFirstChild("Backpack")
+        if not (hum and hum.Health > 0 and backpack) then return end
+        for _, name in ipairs(GUN_NAMES) do
+            local tool = backpack:FindFirstChild(name)
+            if tool then tool.Parent = character end
+        end
+    end
+
+    local function setAutoGun(state)
+        autoGunOn = state == true
+        autoGunSession += 1
+        if autoGunOn then
+            local session = autoGunSession
+            task.spawn(function()
+                while autoGunOn and session == autoGunSession and ScreenGui.Parent do
+                    pcall(autoGunStep)
+                    task.wait(0.2)
+                end
+            end)
+        end
+    end
+
+    local autoShootOn = false
+    local autoShootSession = 0
+    local autoShootCounter = 1
+
+    local function autoShootValidate(model)
+        if not model or not model.Parent or not model:IsA("Model") then return nil end
+        if model == Player.Character or Players:GetPlayerFromCharacter(model) then return nil end
+        local hum = model:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health <= 0 then return nil end
+        local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+        if not root then return nil end
+        return hum, root
+    end
+
+    local function autoShootTarget()
+        local hrp = Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+        local debris = Workspace:FindFirstChild("_Debris")
+        local npcs = debris and debris:FindFirstChild("NPCs")
+        if not (hrp and npcs) then return nil end
+        local bestRoot, bestDist = nil, math.huge
+        local losParams = RaycastParams.new()
+        losParams.FilterType = Enum.RaycastFilterType.Exclude
+        losParams.FilterDescendantsInstances = { Player.Character, npcs }
+        losParams.RespectCanCollide = true
+        for _, model in ipairs(npcs:GetDescendants()) do
+            if model:IsA("Model") and (model:FindFirstChildOfClass("Humanoid") or model.Parent == npcs) then
+                local _, root = autoShootValidate(model)
+                if root then
+                    local dist = (root.Position - hrp.Position).Magnitude
+                    if dist < bestDist and not Workspace:Raycast(hrp.Position, root.Position - hrp.Position, losParams) then
+                        bestRoot, bestDist = root, dist
+                    end
+                end
+            end
+        end
+        return bestRoot
+    end
+
+    local function autoShootTracer(fromPos, toPos)
+        local delta = toPos - fromPos
+        local dist = delta.Magnitude
+        if dist < 0.1 then return end
+        local tracer = Instance.new("Part")
+        tracer.Name = "XpTracer"
+        tracer.Anchored = true
+        tracer.CanCollide = false
+        tracer.CanQuery = false
+        tracer.CanTouch = false
+        tracer.CastShadow = false
+        tracer.Material = Enum.Material.Neon
+        tracer.Color = Color3.fromRGB(255, 220, 90)
+        tracer.Size = Vector3.new(0.12, 0.12, dist)
+        tracer.CFrame = CFrame.lookAt(fromPos + delta * 0.5, toPos)
+        tracer.Parent = Workspace
+        task.delay(0.12, function()
+            if tracer.Parent then tracer:Destroy() end
+        end)
+    end
+
+    local function autoShootStep()
+        local character = Player.Character
+        local hum = character and character:FindFirstChildOfClass("Humanoid")
+        if not (hum and hum.Health > 0) then return end
+
+        local weapons = {}
+        for _, name in ipairs(GUN_NAMES) do
+            local tool = character:FindFirstChild(name)
+            if tool then table.insert(weapons, tool) end
+        end
+
+        local target = #weapons > 0 and autoShootTarget()
+        if not target then return end
+        local myHrp = Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+        local muzzle = myHrp and (myHrp.Position + Vector3.new(0, 1.5, 0))
+        for _, weapon in ipairs(weapons) do
+            local remote = weapon:FindFirstChild("MouseEvent")
+            if weapon.Name == "Shinobi Magic Scroll" then
+                local spellRemote = weapon:FindFirstChild("Remote")
+                local hrp = Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+                if spellRemote and hrp then
+                    local args = {
+                        [1] = "CastSpell",
+                        [2] = (target.Position - hrp.Position).Unit,
+                    }
+                    pcall(function()
+                        spellRemote:FireServer(table.unpack(args))
+                    end)
+                    if muzzle then autoShootTracer(muzzle, target.Position) end
+                end
+            elseif remote then
+                local args = {
+                    [1] = target.Position,
+                    [2] = autoShootCounter,
+                }
+                autoShootCounter += 1
+                pcall(function()
+                    remote:FireServer(table.unpack(args))
+                end)
+                if muzzle then autoShootTracer(muzzle, target.Position) end
+            end
+        end
+    end
+
+    local function setAutoShoot(state)
+        autoShootOn = state == true
+        autoShootSession += 1
+        if autoShootOn then
+            local session = autoShootSession
+            task.spawn(function()
+                while autoShootOn and session == autoShootSession and ScreenGui.Parent do
+                    pcall(autoShootStep)
+                    task.wait()
+                end
+            end)
+        end
+    end
+
+    AddToggle(MainPage, "Auto Bắn", 6, setAutoShoot)
+    AddToggle(MainPage, "Cầm Lên Tay All Súng", 7, setAutoGun)
+end
+
 -- Footer
 local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
