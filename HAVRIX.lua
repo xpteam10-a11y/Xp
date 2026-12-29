@@ -540,6 +540,253 @@ EspTab.MouseButton1Click:Connect(function() SwitchTab("Esp") end)
 
 SwitchTab("Thông Tin")
 
+-- Tab Kill: Kill Aura, Tele Kill
+local function AddToggle(page, title, order, callback)
+    local state = false
+    local button = Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 32),
+        BackgroundColor3 = Card,
+        Text = title .. ": TẮT",
+        TextColor3 = Gray,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        LayoutOrder = order
+    }, page)
+    Corner(button, 7)
+    Stroke(button, BorderColor, 1.2, 0.22)
+
+    local function setVisual(on)
+        state = on
+        button.Text = title .. (on and ": BẬT" or ": TẮT")
+        button.BackgroundColor3 = on and Purple or Card
+        button.TextColor3 = on and White or Gray
+    end
+
+    button.MouseButton1Click:Connect(function()
+        setVisual(not state)
+        callback(state)
+    end)
+
+    return setVisual
+end
+
+do
+    local Workspace = game:GetService("Workspace")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local LocalPlayer = Player
+
+    local KILL_AURA_LOOP_DELAY = 0.1
+    local killAuraRadius = 150
+    local killAuraHitCounter = 1
+    local killAuraMaxTargets = 5
+
+    local function killAuraWeaponRemote()
+        local names, seen = {}, {}
+        local character = LocalPlayer.Character
+        if character then
+            for _, child in ipairs(character:GetChildren()) do
+                if child:IsA("Tool") then
+                    local name = nil
+                    if string.find(child.Name, "Spear", 1, true) then
+                        name = "SpearHit"
+                    elseif string.find(child.Name, "Sword", 1, true) or string.find(child.Name, "Scythe", 1, true) or string.find(child.Name, "Trident", 1, true) or string.find(child.Name, "Cutlass", 1, true) or string.find(child.Name, "Monk Staff", 1, true) or string.find(child.Name, "Mace", 1, true) then
+                        name = "SwordHit"
+                    elseif string.find(child.Name, "Axe", 1, true) then
+                        name = "AxeHit"
+                    end
+                    if name and not seen[name] then
+                        seen[name] = true
+                        table.insert(names, name)
+                    end
+                end
+            end
+        end
+        return names
+    end
+
+    local function killAuraStep()
+        local character = LocalPlayer.Character
+        local hrp = character and character:FindFirstChild("HumanoidRootPart")
+        if not hrp then return end
+        local remotes = {}
+        local holdingSword = false
+        for _, remoteName in ipairs(killAuraWeaponRemote()) do
+            local remote = ReplicatedStorage:FindFirstChild(remoteName)
+            if remote and remote:IsA("RemoteEvent") then
+                table.insert(remotes, remote)
+                if remoteName == "SwordHit" then holdingSword = true end
+            end
+        end
+        local debris = Workspace:FindFirstChild("_Debris")
+        local npcs = debris and debris:FindFirstChild("NPCs")
+        if not (#remotes > 0 and npcs) then return end
+        if holdingSword then
+            for _, swordTool in ipairs(character:GetChildren()) do
+                local swordRemote = swordTool:IsA("Tool") and swordTool:FindFirstChild("Remote")
+                if swordRemote and swordRemote:IsA("RemoteEvent") and (string.find(swordTool.Name, "Sword", 1, true) or string.find(swordTool.Name, "Scythe", 1, true) or string.find(swordTool.Name, "Trident", 1, true) or string.find(swordTool.Name, "Cutlass", 1, true) or string.find(swordTool.Name, "Monk Staff", 1, true) or string.find(swordTool.Name, "Mace", 1, true)) then
+                    pcall(function()
+                        swordRemote:FireServer("Attack")
+                    end)
+                end
+            end
+        end
+        local maxHits = killAuraMaxTargets
+        local candidates = {}
+        for _, mob in ipairs(npcs:GetChildren()) do
+            if mob:IsA("Model") then
+                local hum = mob:FindFirstChildOfClass("Humanoid")
+                local part = mob:FindFirstChild("HumanoidRootPart") or mob:FindFirstChildWhichIsA("BasePart")
+                if part and (not hum or hum.Health > 0) then
+                    local dist = (part.Position - hrp.Position).Magnitude
+                    if dist <= killAuraRadius then
+                        table.insert(candidates, { mob = mob, hum = hum, dist = dist })
+                    end
+                end
+            end
+        end
+        table.sort(candidates, function(a, b) return a.dist < b.dist end)
+        local hitCount = 0
+        for _, c in ipairs(candidates) do
+            if hitCount >= maxHits then break end
+            -- Mob có Humanoid dùng "npc_humanoid", mob còn lại dùng "npc_attribute" (quy tắc tạm, cần kiểm tra)
+            local attackKind = c.hum and "npc_humanoid" or "npc_attribute"
+            for _, hitRemote in ipairs(remotes) do
+                local counter = killAuraHitCounter
+                killAuraHitCounter += 1
+                pcall(function()
+                    hitRemote:FireServer(c.mob, attackKind, counter)
+                end)
+            end
+            hitCount += 1
+        end
+    end
+
+    local killAuraOn = false
+    local killAuraSession = 0
+
+    local function setKillAura(state)
+        killAuraOn = state == true
+        killAuraSession += 1
+        if killAuraOn then
+            local session = killAuraSession
+            task.spawn(function()
+                while killAuraOn and session == killAuraSession and ScreenGui.Parent do
+                    pcall(killAuraStep)
+                    task.wait(KILL_AURA_LOOP_DELAY)
+                end
+            end)
+        end
+    end
+
+    AddToggle(KillPage, "Kill Aura", 1, setKillAura)
+end
+
+do
+    local Workspace = game:GetService("Workspace")
+    local LocalPlayer = Player
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function frtIsAlive(mob)
+        if not (mob and mob.Parent) then return false end
+        local hum = mob:FindFirstChildOfClass("Humanoid")
+        return hum ~= nil and hum.Health > 0
+    end
+
+    local TELE_KILL_RANGE = 250
+    local TELE_KILL_RADIUS = 15
+    local TELE_KILL_SPEED = 2880
+    local teleKillOn = false
+    local teleKillSession = 0
+
+    local function teleKillRoot(mob)
+        return mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart or mob:FindFirstChildWhichIsA("BasePart")
+    end
+
+    local function teleKillNearest(originPos)
+        local debris = Workspace:FindFirstChild("_Debris")
+        local npcs = debris and debris:FindFirstChild("NPCs")
+        if not npcs then return nil end
+        local best, bestDist = nil, math.huge
+        for _, mob in ipairs(npcs:GetDescendants()) do
+            if mob:IsA("Model") and frtIsAlive(mob) then
+                local root = teleKillRoot(mob)
+                if root then
+                    local d = (root.Position - originPos).Magnitude
+                    if d <= TELE_KILL_RANGE and d < bestDist then
+                        best, bestDist = mob, d
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    local setTeleKillVisual
+
+    local function setTeleKill(state)
+        teleKillOn = state == true
+        setTeleKillVisual(teleKillOn)
+        if teleKillOn then
+            teleKillSession += 1
+            local session = teleKillSession
+            task.spawn(function()
+                local startHrp = hrpOfMe()
+                if not startHrp then
+                    teleKillOn = false
+                    setTeleKillVisual(false)
+                    return
+                end
+                local originPos = startHrp.Position
+                local target = nil
+                local angle = 0
+                local last = os.clock()
+
+                while teleKillOn and session == teleKillSession and ScreenGui.Parent do
+                    local hrp = hrpOfMe()
+                    if not hrp then break end
+                    if not (target and frtIsAlive(target) and teleKillRoot(target)) then
+                        target = teleKillNearest(originPos)
+                        if target then
+                            local troot = teleKillRoot(target)
+                            local back = -troot.CFrame.LookVector
+                            angle = math.atan2(back.Z, back.X)
+                            last = os.clock()
+                        else
+                            break
+                        end
+                    end
+                    if target then
+                        local root = teleKillRoot(target)
+                        if root then
+                            local now = os.clock()
+                            local dt = math.min(now - last, 0.1)
+                            last = now
+                            angle += math.rad(TELE_KILL_SPEED) * dt
+                            local center = root.Position
+                            local pos = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * TELE_KILL_RADIUS
+                            hrp.CFrame = CFrame.lookAt(pos, Vector3.new(center.X, pos.Y, center.Z))
+                        end
+                    end
+                    last = os.clock()
+                    task.wait(target and 0 or 0.2)
+                end
+
+                if session == teleKillSession then
+                    teleKillOn = false
+                    setTeleKillVisual(false)
+                end
+            end)
+        end
+    end
+
+    setTeleKillVisual = AddToggle(KillPage, "Tele Kill", 2, setTeleKill)
+end
+
 -- Footer
 local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
