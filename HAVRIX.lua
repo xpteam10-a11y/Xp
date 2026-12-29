@@ -782,6 +782,558 @@ do
     setTeleKillVisual = AddToggle(KillPage, "Tele Kill", 2, setTeleKill)
 end
 
+-- Tab Esp: Esp Line, Esp Hologram
+do
+    local Workspace = game:GetService("Workspace")
+    local RunService = game:GetService("RunService")
+    local LocalPlayer = Player
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local ESP_GREEN = Color3.fromRGB(0, 255, 0)
+    local espLines = {}
+    local espHolo = {}
+    local espGui = nil
+    local espErrWarned = false
+    local espLineOn = false
+    local espHoloOn = false
+    local espConnection = nil
+
+    local function espGetGui()
+        if espGui and espGui.Parent then return espGui end
+        local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui")
+        espGui = Instance.new("ScreenGui")
+        espGui.Name = "HKM_ESP"
+        espGui.ResetOnSpawn = false
+        espGui.IgnoreGuiInset = true
+        espGui.DisplayOrder = 50
+        espGui.Parent = pg
+        return espGui
+    end
+
+    local function espGetLine(model)
+        local line = espLines[model]
+        if line and line.Parent then return line end
+        line = Instance.new("Frame")
+        line.BorderSizePixel = 0
+        line.Visible = false
+        line.AnchorPoint = Vector2.new(0.5, 0.5)
+        line.BackgroundColor3 = ESP_GREEN
+        line.Parent = espGetGui()
+        espLines[model] = line
+        return line
+    end
+
+    local function espHoloSet(model, on)
+        local h = espHolo[model]
+        if on then
+            if not h or h.Parent ~= model then
+                h = Instance.new("Highlight")
+                h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                h.FillColor = ESP_GREEN
+                h.OutlineColor = ESP_GREEN
+                h.FillTransparency = 0.6
+                h.Adornee = model
+                h.Parent = model
+                espHolo[model] = h
+            end
+        elseif h then
+            pcall(function() h:Destroy() end)
+            espHolo[model] = nil
+        end
+    end
+
+    local function espDrawLine(model, cam)
+        local line = espGetLine(model)
+        local cf = model:GetBoundingBox()
+        local rp = cam:WorldToViewportPoint(cf.Position)
+        local vs = cam.ViewportSize
+        if rp.Z > 0 then
+            local ax, ay = vs.X / 2, 0
+            local bx, by = rp.X, rp.Y
+            local dx, dy = bx - ax, by - ay
+            line.Position = UDim2.fromOffset((ax + bx) / 2, (ay + by) / 2)
+            line.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), 1.5)
+            line.Rotation = math.deg(math.atan2(dy, dx))
+            line.Visible = true
+        else
+            line.Visible = false
+        end
+    end
+
+    local function espStep()
+        local cam = Workspace.CurrentCamera
+        local myRoot = hrpOfMe()
+        local debris = Workspace:FindFirstChild("_Debris")
+        local npcFolder = debris and debris:FindFirstChild("NPCs")
+
+        local alive = {}
+        if cam and myRoot and npcFolder then
+            for _, model in ipairs(npcFolder:GetDescendants()) do
+                if model:IsA("Model") and (model.Parent == npcFolder or model:FindFirstChildOfClass("Humanoid")) then
+                    local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+                    if root then
+                        alive[model] = true
+                        if espHoloOn then espHoloSet(model, true) end
+                        if espLineOn then espDrawLine(model, cam) end
+                    end
+                end
+            end
+        end
+
+        for model, line in pairs(espLines) do
+            if not (espLineOn and alive[model]) then
+                pcall(function() line:Destroy() end)
+                espLines[model] = nil
+            end
+        end
+        for model in pairs(espHolo) do
+            if not (espHoloOn and alive[model]) then espHoloSet(model, false) end
+        end
+    end
+
+    local function espStop()
+        if espConnection then
+            espConnection:Disconnect()
+            espConnection = nil
+        end
+        for model, line in pairs(espLines) do
+            pcall(function() line:Destroy() end)
+            espLines[model] = nil
+        end
+        for model in pairs(espHolo) do
+            espHoloSet(model, false)
+        end
+        if espGui then
+            espGui:Destroy()
+            espGui = nil
+        end
+    end
+
+    local function espUpdate()
+        if not (espLineOn or espHoloOn) then
+            espStop()
+        elseif not espConnection then
+            espConnection = RunService.RenderStepped:Connect(function()
+                if not ScreenGui.Parent then
+                    espStop()
+                    return
+                end
+                local ok, err = pcall(espStep)
+                if not ok and not espErrWarned then
+                    espErrWarned = true
+                    warn("[HAVRIX] ESP lỗi: " .. tostring(err))
+                end
+            end)
+        end
+    end
+
+    AddToggle(EspPage, "Esp Line", 1, function(state)
+        espLineOn = state
+        espUpdate()
+    end)
+
+    AddToggle(EspPage, "Esp Hologram", 2, function(state)
+        espHoloOn = state
+        espUpdate()
+    end)
+end
+
+-- Tab Other: Fly Air, Speed, Night Vision, Fix Lag
+local function AddSlider(page, title, minValue, maxValue, default, order, callback)
+    local box = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 38),
+        BackgroundColor3 = Card,
+        BorderSizePixel = 0,
+        LayoutOrder = order
+    }, page)
+    Corner(box, 7)
+    Stroke(box, BorderColor, 1.2, 0.22)
+
+    local label = Create("TextLabel", {
+        Size = UDim2.new(1, -16, 0, 18),
+        Position = UDim2.new(0, 8, 0, 2),
+        BackgroundTransparency = 1,
+        Text = title .. ": " .. default,
+        TextColor3 = White,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, box)
+
+    local hit = Create("TextButton", {
+        Size = UDim2.new(1, -16, 0, 16),
+        Position = UDim2.new(0, 8, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false
+    }, box)
+
+    local bar = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 6),
+        Position = UDim2.new(0, 0, 0.5, -3),
+        BackgroundColor3 = Dark,
+        BorderSizePixel = 0
+    }, hit)
+    Corner(bar, 3)
+
+    local fill = Create("Frame", {
+        Size = UDim2.new((default - minValue) / (maxValue - minValue), 0, 1, 0),
+        BackgroundColor3 = BrightPurple,
+        BorderSizePixel = 0
+    }, bar)
+    Corner(fill, 3)
+
+    local activeInput = nil
+
+    local function update(input)
+        local alpha = math.clamp((input.Position.X - bar.AbsolutePosition.X) / math.max(1, bar.AbsoluteSize.X), 0, 1)
+        local value = math.floor(minValue + (maxValue - minValue) * alpha + 0.5)
+        fill.Size = UDim2.new(alpha, 0, 1, 0)
+        label.Text = title .. ": " .. value
+        callback(value)
+    end
+
+    hit.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            activeInput = input
+            page.ScrollingEnabled = false
+            update(input)
+        end
+    end)
+
+    local moveConnection = UserInputService.InputChanged:Connect(function(input)
+        if not activeInput then return end
+        if input == activeInput or (activeInput.UserInputType == Enum.UserInputType.MouseButton1
+            and input.UserInputType == Enum.UserInputType.MouseMovement) then
+            update(input)
+        end
+    end)
+
+    local endConnection = UserInputService.InputEnded:Connect(function(input)
+        if activeInput and (input == activeInput or input.UserInputType == Enum.UserInputType.MouseButton1) then
+            activeInput = nil
+            page.ScrollingEnabled = true
+        end
+    end)
+
+    ScreenGui.Destroying:Connect(function()
+        moveConnection:Disconnect()
+        endConnection:Disconnect()
+    end)
+end
+
+do
+    local Workspace = game:GetService("Workspace")
+    local RunService = game:GetService("RunService")
+    local Lighting = game:GetService("Lighting")
+    local LocalPlayer = Player
+
+    -- Fly Air
+    local FLY_SPEED = 150
+    local flyOn = false
+    local flyUp, flyDown = false, false
+    local flyObjects = {}
+    local noClipSnap = {}
+    local noClipConn = nil
+    local oldPlatformStand = nil
+
+    local function setNoClip(on)
+        if on then
+            if noClipConn then return end
+            noClipConn = RunService.Stepped:Connect(function()
+                local c = LocalPlayer.Character
+                if not c then return end
+                for _, p in ipairs(c:GetDescendants()) do
+                    if p:IsA("BasePart") then
+                        if noClipSnap[p] == nil then noClipSnap[p] = p.CanCollide end
+                        if p.CanCollide then p.CanCollide = false end
+                    end
+                end
+            end)
+        elseif noClipConn then
+            noClipConn:Disconnect()
+            noClipConn = nil
+            for p, v in pairs(noClipSnap) do
+                if p.Parent then p.CanCollide = v end
+            end
+            table.clear(noClipSnap)
+        end
+    end
+
+    local function makeArrowButton(text, offsetY)
+        local b = Create("TextButton", {
+            Size = UDim2.fromOffset(46, 46),
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -18, 0.5, offsetY),
+            BackgroundColor3 = Card,
+            Text = text,
+            TextColor3 = White,
+            TextSize = 16,
+            Font = Enum.Font.GothamBold,
+            Visible = false,
+            Active = true,
+            ZIndex = 20
+        }, ScreenGui)
+        Corner(b, 10)
+        return b
+    end
+
+    local upButton = makeArrowButton("▲", -26)
+    local downButton = makeArrowButton("▼", 26)
+
+    local function isPress(input)
+        return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+    end
+
+    upButton.InputBegan:Connect(function(input) if isPress(input) then flyUp = true end end)
+    upButton.InputEnded:Connect(function(input) if isPress(input) then flyUp = false end end)
+    downButton.InputBegan:Connect(function(input) if isPress(input) then flyDown = true end end)
+    downButton.InputEnded:Connect(function(input) if isPress(input) then flyDown = false end end)
+
+    local keyBegan = UserInputService.InputBegan:Connect(function(i, gp)
+        if gp then return end
+        if i.KeyCode == Enum.KeyCode.E then flyUp = true end
+        if i.KeyCode == Enum.KeyCode.Q then flyDown = true end
+    end)
+    local keyEnded = UserInputService.InputEnded:Connect(function(i)
+        if i.KeyCode == Enum.KeyCode.E then flyUp = false end
+        if i.KeyCode == Enum.KeyCode.Q then flyDown = false end
+    end)
+
+    local function stopFlight()
+        for _, x in ipairs(flyObjects) do
+            if typeof(x) == "RBXScriptConnection" then x:Disconnect() else x:Destroy() end
+        end
+        table.clear(flyObjects)
+        local c = LocalPlayer.Character
+        local h = c and c:FindFirstChildOfClass("Humanoid")
+        if h and oldPlatformStand ~= nil then h.PlatformStand = oldPlatformStand end
+        oldPlatformStand = nil
+    end
+
+    local function startFlight()
+        local c = LocalPlayer.Character
+        local hrp = c and c:FindFirstChild("HumanoidRootPart")
+        local hum = c and c:FindFirstChildOfClass("Humanoid")
+        if not hrp or not hum then return false end
+
+        local bv = Instance.new("BodyVelocity")
+        bv.MaxForce = Vector3.one * 1e9
+        bv.Velocity = Vector3.zero
+        bv.Parent = hrp
+        local bg = Instance.new("BodyGyro")
+        bg.MaxTorque = Vector3.one * 1e9
+        bg.P = 20000
+        bg.D = 1000
+        bg.CFrame = hrp.CFrame
+        bg.Parent = hrp
+        table.insert(flyObjects, bv)
+        table.insert(flyObjects, bg)
+
+        oldPlatformStand = hum.PlatformStand
+        hum.PlatformStand = true
+
+        table.insert(flyObjects, RunService.Heartbeat:Connect(function()
+            local cam = Workspace.CurrentCamera
+            if not hrp.Parent or not cam or hum.Health <= 0 then return end
+            local look = cam.CFrame.LookVector
+            bg.CFrame = CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
+            local inp = (flyUp and 1 or 0) - (flyDown and 1 or 0)
+            local dir = hum.MoveDirection
+            bv.Velocity = Vector3.new(dir.X * FLY_SPEED, inp * math.min(FLY_SPEED, 30), dir.Z * FLY_SPEED)
+        end))
+        return true
+    end
+
+    local function setFlyNoClip(on)
+        stopFlight()
+        flyOn = on == true and startFlight()
+        setNoClip(flyOn)
+        flyUp, flyDown = false, false
+        upButton.Visible = flyOn
+        downButton.Visible = flyOn
+    end
+
+    local flyRespawn = LocalPlayer.CharacterAdded:Connect(function(char)
+        table.clear(noClipSnap)
+        oldPlatformStand = nil
+        char:WaitForChild("HumanoidRootPart", 10)
+        char:WaitForChild("Humanoid", 10)
+        task.wait(0.3)
+        if flyOn then setFlyNoClip(true) end
+    end)
+
+    local setFlyVisual
+    setFlyVisual = AddToggle(OtherPage, "Fly Air", 1, function(state)
+        setFlyNoClip(state)
+        setFlyVisual(flyOn)
+    end)
+    AddSlider(OtherPage, "Tốc độ bay", 16, 300, FLY_SPEED, 2, function(value)
+        FLY_SPEED = value
+    end)
+
+    -- Speed
+    local WALK_SPEED = 50
+    local speedConn = nil
+    local oldSpeeds = setmetatable({}, { __mode = "k" })
+
+    local function setSpeed(on)
+        if on then
+            if speedConn then return end
+            speedConn = RunService.Heartbeat:Connect(function()
+                local c = LocalPlayer.Character
+                local h = c and c:FindFirstChildOfClass("Humanoid")
+                if h then
+                    if oldSpeeds[h] == nil then oldSpeeds[h] = h.WalkSpeed end
+                    if h.WalkSpeed ~= WALK_SPEED then h.WalkSpeed = WALK_SPEED end
+                end
+            end)
+        elseif speedConn then
+            speedConn:Disconnect()
+            speedConn = nil
+            for h, v in pairs(oldSpeeds) do
+                h.WalkSpeed = v
+            end
+            table.clear(oldSpeeds)
+        end
+    end
+
+    AddToggle(OtherPage, "Speed", 3, setSpeed)
+    AddSlider(OtherPage, "Tốc độ chạy", 16, 300, WALK_SPEED, 4, function(value)
+        WALK_SPEED = value
+    end)
+
+    -- Night Vision / Fix Lag
+    local nightConn = nil
+    local nightSaved = nil
+    local lagSaved = nil
+    local oldShadows = nil
+
+    local function holdShadows()
+        if oldShadows == nil then oldShadows = Lighting.GlobalShadows end
+    end
+
+    local function releaseShadows()
+        if not nightSaved and not lagSaved and oldShadows ~= nil then
+            Lighting.GlobalShadows = oldShadows
+            oldShadows = nil
+        end
+    end
+
+    local function save(list, object, property, value)
+        pcall(function()
+            local old = object[property]
+            object[property] = value
+            table.insert(list, { object, property, old })
+        end)
+    end
+
+    local function restore(list)
+        for i = #list, 1, -1 do
+            local item = list[i]
+            pcall(function() item[1][item[2]] = item[3] end)
+        end
+    end
+
+    local function setNightVision(on)
+        if on then
+            if nightSaved then return end
+            holdShadows()
+            nightSaved = {}
+            local values = {
+                Brightness = 2,
+                ClockTime = 14,
+                FogStart = 1e5,
+                FogEnd = 1e6,
+                Ambient = Color3.fromRGB(200, 200, 200),
+                OutdoorAmbient = Color3.fromRGB(200, 200, 200),
+                ExposureCompensation = 0.5
+            }
+            for property, value in pairs(values) do
+                save(nightSaved, Lighting, property, value)
+            end
+            for _, a in ipairs(Lighting:GetChildren()) do
+                if a:IsA("Atmosphere") then
+                    save(nightSaved, a, "Density", 0)
+                    save(nightSaved, a, "Haze", 0)
+                end
+            end
+            local function apply()
+                for property, value in pairs(values) do
+                    Lighting[property] = value
+                end
+                Lighting.GlobalShadows = false
+                for _, a in ipairs(Lighting:GetChildren()) do
+                    if a:IsA("Atmosphere") then
+                        a.Density, a.Haze = 0, 0
+                    end
+                end
+            end
+            apply()
+            local acc = 0
+            nightConn = RunService.Heartbeat:Connect(function(dt)
+                acc += dt
+                if acc >= 0.5 then
+                    acc = 0
+                    apply()
+                end
+            end)
+        elseif nightSaved then
+            nightConn:Disconnect()
+            nightConn = nil
+            restore(nightSaved)
+            nightSaved = nil
+            releaseShadows()
+        end
+    end
+
+    local function setFixLag(on)
+        if on then
+            if lagSaved then return end
+            holdShadows()
+            lagSaved = {}
+            Lighting.GlobalShadows = false
+            for _, object in ipairs(Lighting:GetChildren()) do
+                if object:IsA("PostEffect") then
+                    save(lagSaved, object, "Enabled", false)
+                end
+            end
+            for _, object in ipairs(Workspace:GetDescendants()) do
+                if object:IsA("BasePart") and not object:IsA("Terrain") then
+                    save(lagSaved, object, "Material", Enum.Material.SmoothPlastic)
+                    save(lagSaved, object, "Reflectance", 0)
+                    save(lagSaved, object, "CastShadow", false)
+                elseif object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Smoke")
+                    or object:IsA("Fire") or object:IsA("Sparkles") then
+                    save(lagSaved, object, "Enabled", false)
+                end
+            end
+        elseif lagSaved then
+            restore(lagSaved)
+            lagSaved = nil
+            releaseShadows()
+        end
+    end
+
+    AddToggle(OtherPage, "Night Vision", 5, setNightVision)
+    AddToggle(OtherPage, "Fix Lag", 6, setFixLag)
+
+    ScreenGui.Destroying:Connect(function()
+        setFlyNoClip(false)
+        setSpeed(false)
+        setNightVision(false)
+        setFixLag(false)
+        flyRespawn:Disconnect()
+        keyBegan:Disconnect()
+        keyEnded:Disconnect()
+    end)
+end
+
 -- Footer
 local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
