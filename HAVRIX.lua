@@ -1,5 +1,5 @@
 --[[
-    HAVRIX UI V1.1 (Fixed Layout & Floating Toggle)
+    HAVRIX UI V1.1 (500x330 Compact Layout & Floating Toggle)
     PHANTOM NEON
     Designed for Delta Executor
 ]]
@@ -127,12 +127,12 @@ local function MakeDraggable(handle, target, onClickCallback)
     end)
 end
 
--- Main Window (550 x 350)
-local BASE_WIDTH, BASE_HEIGHT = 550, 350
-local HEADER_HEIGHT = 54
-local FOOTER_HEIGHT = 22
-local GAP = 8
-local SIDEBAR_WIDTH = 148
+-- Main Window (500 x 330)
+local BASE_WIDTH, BASE_HEIGHT = 500, 330
+local HEADER_HEIGHT = 48
+local FOOTER_HEIGHT = 18
+local GAP = 6
+local SIDEBAR_WIDTH = 132
 local WindowScale = 1
 
 local Main = Create("Frame", {
@@ -146,7 +146,7 @@ local Main = Create("Frame", {
 }, ScreenGui)
 
 local MainScale = Create("UIScale", { Scale = 1 }, Main)
-Corner(Main, 15)
+Corner(Main, 14)
 Stroke(Main, Purple, 2, 0.1)
 
 Create("UIGradient", {
@@ -161,21 +161,21 @@ Create("UIGradient", {
 -- Header
 local Header = Create("Frame", {
     Name = "Header",
-    Size = UDim2.new(1, -16, 0, HEADER_HEIGHT),
-    Position = UDim2.new(0, 8, 0, 8),
+    Size = UDim2.new(1, -14, 0, HEADER_HEIGHT),
+    Position = UDim2.new(0, 7, 0, 7),
     BackgroundColor3 = Color3.fromRGB(18, 12, 30),
     BorderSizePixel = 0
 }, Main)
-Corner(Header, 11)
+Corner(Header, 10)
 Stroke(Header, BorderColor, 1, 0.25)
 
 local Logo = Create("TextLabel", {
-    Size = UDim2.new(0.56, 0, 0, 28),
-    Position = UDim2.new(0, 12, 0, 5),
+    Size = UDim2.new(0.54, 0, 0, 24),
+    Position = UDim2.new(0, 10, 0, 4),
     BackgroundTransparency = 1,
     Text = "♛ HAVRIX",
     TextColor3 = White,
-    TextSize = 22,
+    TextSize = 19,
     Font = Enum.Font.GothamBlack,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd
@@ -190,21 +190,21 @@ Create("UIGradient", {
 }, Logo)
 
 local Subtitle = Create("TextLabel", {
-    Size = UDim2.new(0.62, 0, 0, 16),
-    Position = UDim2.new(0, 13, 0, 33),
+    Size = UDim2.new(0.60, 0, 0, 14),
+    Position = UDim2.new(0, 11, 0, 29),
     BackgroundTransparency = 1,
     Text = "SCRIPT PREMIUM • POWER BY PASSION",
     TextColor3 = Gray,
-    TextSize = 9,
+    TextSize = 8.5,
     Font = Enum.Font.GothamBold,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd
 }, Header)
 
 local Controls = Create("Frame", {
-    Size = UDim2.new(0, 144, 0, 30),
+    Size = UDim2.new(0, 134, 0, 28),
     AnchorPoint = Vector2.new(1, 0.5),
-    Position = UDim2.new(1, -8, 0.5, 0),
+    Position = UDim2.new(1, -7, 0.5, 0),
     BackgroundTransparency = 1
 }, Header)
 
@@ -212,55 +212,55 @@ Create("UIListLayout", {
     FillDirection = Enum.FillDirection.Horizontal,
     HorizontalAlignment = Enum.HorizontalAlignment.Right,
     VerticalAlignment = Enum.VerticalAlignment.Center,
-    Padding = UDim.new(0, 5)
+    Padding = UDim.new(0, 4)
 }, Controls)
 
 local Version = Create("TextLabel", {
-    Size = UDim2.new(0, 56, 0, 28),
+    Size = UDim2.new(0, 52, 0, 26),
     BackgroundColor3 = Card,
     Text = "◆ V1.1",
     TextColor3 = BrightPurple,
-    TextSize = 10,
+    TextSize = 9.5,
     Font = Enum.Font.GothamBold,
     LayoutOrder = 1
 }, Controls)
-Corner(Version, 8)
+Corner(Version, 7)
 Stroke(Version, Purple, 1, 0.35)
 
 local Minimize = Create("TextButton", {
-    Size = UDim2.new(0, 30, 0, 30),
+    Size = UDim2.new(0, 28, 0, 28),
     BackgroundColor3 = Card,
     Text = "—",
     TextColor3 = White,
-    TextSize = 16,
+    TextSize = 15,
     Font = Enum.Font.GothamBold,
     AutoButtonColor = false,
     LayoutOrder = 2
 }, Controls)
-Corner(Minimize, 8)
+Corner(Minimize, 7)
 Stroke(Minimize, Purple, 1, 0.35)
 
 local Close = Create("TextButton", {
-    Size = UDim2.new(0, 30, 0, 30),
+    Size = UDim2.new(0, 28, 0, 28),
     BackgroundColor3 = Card,
     Text = "×",
     TextColor3 = BrightPurple,
-    TextSize = 18,
+    TextSize = 17,
     Font = Enum.Font.GothamBold,
     AutoButtonColor = false,
     LayoutOrder = 3
 }, Controls)
-Corner(Close, 8)
+Corner(Close, 7)
 Stroke(Close, Purple, 1, 0.35)
 
 -- Body (Sidebar + Content)
-local BODY_TOP = 8 + HEADER_HEIGHT + GAP
-local BODY_OFFSET = BODY_TOP + FOOTER_HEIGHT + GAP
+local BODY_TOP = 7 + HEADER_HEIGHT + GAP
+local BODY_OFFSET = BODY_TOP + FOOTER_HEIGHT + GAP + 2
 
 local Body = Create("Frame", {
     Name = "Body",
-    Size = UDim2.new(1, -16, 1, -BODY_OFFSET),
-    Position = UDim2.new(0, 8, 0, BODY_TOP),
+    Size = UDim2.new(1, -14, 1, -BODY_OFFSET),
+    Position = UDim2.new(0, 7, 0, BODY_TOP),
     BackgroundTransparency = 1
 }, Main)
 
@@ -271,7 +271,7 @@ local Sidebar = Create("Frame", {
     BackgroundColor3 = Panel,
     BorderSizePixel = 0
 }, Body)
-Corner(Sidebar, 11)
+Corner(Sidebar, 10)
 Stroke(Sidebar, BorderColor, 1, 0.25)
 
 local TabList = Create("ScrollingFrame", {
@@ -286,7 +286,7 @@ local TabList = Create("ScrollingFrame", {
 }, Sidebar)
 
 Create("UIListLayout", {
-    Padding = UDim.new(0, 5),
+    Padding = UDim.new(0, 4),
     SortOrder = Enum.SortOrder.LayoutOrder
 }, TabList)
 
@@ -299,23 +299,23 @@ local Content = Create("Frame", {
     BorderSizePixel = 0,
     ClipsDescendants = true
 }, Body)
-Corner(Content, 11)
+Corner(Content, 10)
 Stroke(Content, BorderColor, 1, 0.25)
 
 local PageTitle = Create("TextLabel", {
-    Size = UDim2.new(1, -20, 0, 26),
-    Position = UDim2.new(0, 10, 0, 4),
+    Size = UDim2.new(1, -18, 0, 22),
+    Position = UDim2.new(0, 9, 0, 4),
     BackgroundTransparency = 1,
     Text = "♛  TRANG CHỦ",
     TextColor3 = BrightPurple,
-    TextSize = 13,
+    TextSize = 12,
     Font = Enum.Font.GothamBold,
     TextXAlignment = Enum.TextXAlignment.Left
 }, Content)
 
 local PageContainer = Create("Frame", {
-    Size = UDim2.new(1, -14, 1, -34),
-    Position = UDim2.new(0, 7, 0, 30),
+    Size = UDim2.new(1, -12, 1, -30),
+    Position = UDim2.new(0, 6, 0, 26),
     BackgroundTransparency = 1,
     ClipsDescendants = true
 }, Content)
@@ -329,7 +329,7 @@ local function CreatePage(name)
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        ScrollBarThickness = 3,
+        ScrollBarThickness = 2.5,
         ScrollBarImageColor3 = Purple,
         CanvasSize = UDim2.new(0, 0, 0, 0),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -337,12 +337,12 @@ local function CreatePage(name)
     }, PageContainer)
 
     Create("UIPadding", {
-        PaddingRight = UDim.new(0, 5),
+        PaddingRight = UDim.new(0, 4),
         PaddingBottom = UDim.new(0, 4)
     }, page)
 
     Create("UIListLayout", {
-        Padding = UDim.new(0, 6),
+        Padding = UDim.new(0, 5),
         SortOrder = Enum.SortOrder.LayoutOrder
     }, page)
 
@@ -353,11 +353,11 @@ end
 local function AddTab(name, symbol, order)
     local button = Create("TextButton", {
         Name = name,
-        Size = UDim2.new(1, 0, 0, 34),
+        Size = UDim2.new(1, 0, 0, 31),
         BackgroundColor3 = Card,
         Text = "  " .. symbol .. "  " .. name,
         TextColor3 = Gray,
-        TextSize = 11.5,
+        TextSize = 11,
         Font = Enum.Font.GothamBold,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -391,7 +391,7 @@ end
 
 local function AddLabel(page, title, description)
     local box = Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 48),
+        Size = UDim2.new(1, 0, 0, 42),
         BackgroundColor3 = Card,
         BorderSizePixel = 0
     }, page)
@@ -399,24 +399,24 @@ local function AddLabel(page, title, description)
     Stroke(box, BorderColor, 1, 0.35)
 
     Create("TextLabel", {
-        Size = UDim2.new(1, -18, 0, 18),
-        Position = UDim2.new(0, 10, 0, 6),
+        Size = UDim2.new(1, -16, 0, 16),
+        Position = UDim2.new(0, 9, 0, 5),
         BackgroundTransparency = 1,
         Text = title,
         TextColor3 = White,
-        TextSize = 12,
+        TextSize = 11.5,
         Font = Enum.Font.GothamBold,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd
     }, box)
 
     Create("TextLabel", {
-        Size = UDim2.new(1, -18, 0, 16),
-        Position = UDim2.new(0, 10, 0, 26),
+        Size = UDim2.new(1, -16, 0, 14),
+        Position = UDim2.new(0, 9, 0, 23),
         BackgroundTransparency = 1,
         Text = description,
         TextColor3 = Gray,
-        TextSize = 10.5,
+        TextSize = 10,
         Font = Enum.Font.Gotham,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd
@@ -429,7 +429,7 @@ local function AddToggle(page, title, description, callback)
     local enabled = false
 
     local box = Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 48),
+        Size = UDim2.new(1, 0, 0, 42),
         BackgroundColor3 = Card,
         BorderSizePixel = 0
     }, page)
@@ -437,33 +437,33 @@ local function AddToggle(page, title, description, callback)
     Stroke(box, BorderColor, 1, 0.35)
 
     Create("TextLabel", {
-        Size = UDim2.new(1, -70, 0, 18),
-        Position = UDim2.new(0, 10, 0, 6),
+        Size = UDim2.new(1, -62, 0, 16),
+        Position = UDim2.new(0, 9, 0, 5),
         BackgroundTransparency = 1,
         Text = title,
         TextColor3 = White,
-        TextSize = 12,
+        TextSize = 11.5,
         Font = Enum.Font.GothamBold,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd
     }, box)
 
     Create("TextLabel", {
-        Size = UDim2.new(1, -70, 0, 16),
-        Position = UDim2.new(0, 10, 0, 26),
+        Size = UDim2.new(1, -62, 0, 14),
+        Position = UDim2.new(0, 9, 0, 23),
         BackgroundTransparency = 1,
         Text = description,
         TextColor3 = Gray,
-        TextSize = 10.5,
+        TextSize = 10,
         Font = Enum.Font.Gotham,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd
     }, box)
 
     local toggle = Create("TextButton", {
-        Size = UDim2.new(0, 44, 0, 22),
+        Size = UDim2.new(0, 40, 0, 20),
         AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -10, 0.5, 0),
+        Position = UDim2.new(1, -9, 0.5, 0),
         BackgroundColor3 = Color3.fromRGB(55, 50, 65),
         Text = "",
         AutoButtonColor = false
@@ -471,7 +471,7 @@ local function AddToggle(page, title, description, callback)
     Corner(toggle, 20)
 
     local circle = Create("Frame", {
-        Size = UDim2.new(0, 16, 0, 16),
+        Size = UDim2.new(0, 14, 0, 14),
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 3, 0.5, 0),
         BackgroundColor3 = White,
@@ -485,7 +485,7 @@ local function AddToggle(page, title, description, callback)
             BackgroundColor3 = enabled and Purple or Color3.fromRGB(55, 50, 65)
         }, 0.18)
         Tween(circle, {
-            Position = enabled and UDim2.new(1, -19, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+            Position = enabled and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
         }, 0.18)
         if callback then
             callback(enabled)
@@ -539,31 +539,31 @@ SwitchTab("Trang Chủ")
 
 -- Footer
 local Footer = Create("TextLabel", {
-    Size = UDim2.new(1, -16, 0, FOOTER_HEIGHT),
-    Position = UDim2.new(0, 8, 1, -(FOOTER_HEIGHT + 4)),
+    Size = UDim2.new(1, -14, 0, FOOTER_HEIGHT),
+    Position = UDim2.new(0, 7, 1, -(FOOTER_HEIGHT + 4)),
     BackgroundTransparency = 1,
     Text = "♛ HAVRIX • POWER BY PASSION",
     TextColor3 = BrightPurple,
-    TextSize = 10.5,
+    TextSize = 10,
     Font = Enum.Font.GothamBold
 }, Main)
 
 -- Floating Toggle Button (Ẩn / Hiện Menu)
 local Floating = Create("TextButton", {
     Name = "HAVRIX_Floating",
-    Size = UDim2.new(0, 56, 0, 56),
-    Position = UDim2.new(0, 20, 0.5, -28),
+    Size = UDim2.new(0, 52, 0, 52),
+    Position = UDim2.new(0, 18, 0.5, -26),
     BackgroundColor3 = Dark,
     Text = "♛\nH",
     TextColor3 = BrightPurple,
-    TextSize = 17,
+    TextSize = 16,
     Font = Enum.Font.GothamBlack,
     Visible = false,
     AutoButtonColor = false,
     ZIndex = 20
 }, ScreenGui)
 Corner(Floating, 999)
-Stroke(Floating, BrightPurple, 2.5, 0.05)
+Stroke(Floating, BrightPurple, 2.2, 0.05)
 
 -- Drag Main by Header
 MakeDraggable(Header, Main)
@@ -586,7 +586,7 @@ local function SetMenuVisible(show)
 
             Floating.Visible = true
             Floating.Size = UDim2.new(0, 0, 0, 0)
-            Tween(Floating, { Size = UDim2.new(0, 56, 0, 56) }, 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+            Tween(Floating, { Size = UDim2.new(0, 52, 0, 52) }, 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
             task.delay(0.25, function() Transitioning = false end)
         end)
     else
@@ -594,7 +594,7 @@ local function SetMenuVisible(show)
         task.delay(0.17, function()
             if not ScreenGui.Parent then return end
             Floating.Visible = false
-            Floating.Size = UDim2.new(0, 56, 0, 56)
+            Floating.Size = UDim2.new(0, 52, 0, 52)
 
             Main.Visible = true
             MainScale.Scale = math.max(0.15, WindowScale * 0.5)
@@ -649,4 +649,4 @@ if workspace.CurrentCamera then
     workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(AdaptScreen)
 end
 
-print("[HAVRIX] UI V1.1 Fixed Loaded Successfully")
+print("[HAVRIX] UI V1.1 (500x330) Loaded Successfully")
