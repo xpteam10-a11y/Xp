@@ -2,8 +2,6 @@
 local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 
-local IMAGE_ID = "rbxassetid://0" -- Thay bằng ID decal logo HAVRIX đã upload
-
 local CYAN = Color3.fromRGB(0, 230, 255)
 local PURPLE = Color3.fromRGB(170, 90, 255)
 
@@ -108,7 +106,7 @@ local function playIntro(onFinish)
         TextTransparency = 1,
     })
 
-    -- Logo và vòng xoay
+    -- Logo (chữ HAVRIX) và vòng xoay
     local holder = newFrame(root, {
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.42),
@@ -134,15 +132,18 @@ local function playIntro(onFinish)
         strokes[i] = stroke
     end
 
-    local logo = Instance.new("ImageLabel")
-    logo.AnchorPoint = Vector2.new(0.5, 0.5)
-    logo.Position = UDim2.fromScale(0.5, 0.5)
-    logo.Size = UDim2.fromOffset(0, 0)
-    logo.BackgroundTransparency = 1
-    logo.Image = IMAGE_ID
-    logo.ImageTransparency = 0
-    logo.ClipsDescendants = true
-    logo.Parent = holder
+    local logo = newText(holder, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(340, 120),
+        Text = "HAVRIX",
+        Font = Enum.Font.GothamBlack,
+        TextSize = 1,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        TextTransparency = 0,
+        ClipsDescendants = true,
+    })
+    addGradient(logo, CYAN, PURPLE)
 
     local sheen = newFrame(logo, {
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -216,8 +217,8 @@ local function playIntro(onFinish)
     tween(welcome, 0.4, {TextTransparency = 1})
     task.wait(0.4)
 
-    -- 2. Logo xuất hiện, vòng xoay, ánh sáng quét qua
-    tween(logo, 0.8, {Size = UDim2.fromOffset(220, 220)}, Enum.EasingStyle.Back)
+    -- 2. Logo HAVRIX xuất hiện, vòng xoay, ánh sáng quét qua
+    tween(logo, 0.8, {TextSize = 72}, Enum.EasingStyle.Back)
     tween(rings[1], 6, {Rotation = 90}, Enum.EasingStyle.Linear)
     tween(rings[2], 6, {Rotation = -90}, Enum.EasingStyle.Linear)
     tween(strokes[1], 0.8, {Transparency = 0.4})
@@ -227,7 +228,7 @@ local function playIntro(onFinish)
     task.wait(1.6)
 
     -- 3. Logo mờ đi, chữ HAVRIX hiện từng chữ
-    tween(logo, 0.6, {ImageTransparency = 1})
+    tween(logo, 0.6, {TextTransparency = 1})
     tween(sheen, 0.6, {BackgroundTransparency = 1})
     tween(strokes[1], 0.6, {Transparency = 1})
     tween(strokes[2], 0.6, {Transparency = 1})
