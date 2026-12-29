@@ -1834,6 +1834,136 @@ do
     AddToggle(MainPage, "Tele Farm Nén", 3, setTeleFarmNen)
 end
 
+-- Tab Farm: Tele Mở Rương, Auto Mở Rương
+do
+    local Workspace = game:GetService("Workspace")
+    local LocalPlayer = Player
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function getCFrameOf(inst)
+        if not inst then return nil end
+        if inst:IsA("Model") then
+            local ok, cf = pcall(function() return inst:GetPivot() end)
+            if ok then return cf end
+        elseif inst:IsA("BasePart") then
+            return inst.CFrame
+        end
+        return nil
+    end
+
+    local function teleFarmTo(cf)
+        local hrp = hrpOfMe()
+        if hrp and cf then
+            pcall(function()
+                hrp.CFrame = cf + Vector3.new(0, 3, 0)
+            end)
+        end
+    end
+
+    local autoChestOn = false
+    local autoChestBusy = false
+    local autoChestRun = 0
+    local visitedChests = setmetatable({}, { __mode = "k" })
+
+    local function isChest(obj)
+        return (obj:IsA("Model") or obj:IsA("BasePart")) and string.find(string.lower(obj.Name), "chest", 1, true) ~= nil
+    end
+
+    local function findNextChest()
+        local hrp = hrpOfMe()
+        if not hrp then return nil end
+        local best, bestDist = nil, math.huge
+        local crates = Workspace:FindFirstChild("_Crates")
+        if not crates then return nil end
+        for _, obj in ipairs(crates:GetChildren()) do
+            if not visitedChests[obj] and isChest(obj) then
+                local cf = getCFrameOf(obj)
+                if cf then
+                    local d = (cf.Position - hrp.Position).Magnitude
+                    if d < bestDist then
+                        best, bestDist = obj, d
+                    end
+                end
+            end
+        end
+        return best, bestDist
+    end
+
+    local function openChest(chest, stillWanted)
+        if autoChestBusy or not chest or not chest.Parent then return end
+        autoChestBusy = true
+        local ok, err = pcall(function()
+            local prompt = chest:FindFirstChild("OpenCrate", true)
+            if not (prompt and prompt:IsA("ProximityPrompt")) then
+                visitedChests[chest] = true
+                return
+            end
+            teleFarmTo(getCFrameOf(prompt.Parent) or getCFrameOf(chest))
+            task.wait(0.5)
+            if not stillWanted() then return end
+            visitedChests[chest] = true
+            prompt.HoldDuration = 0
+            fireproximityprompt(prompt)
+            task.wait(1)
+        end)
+        if not ok then warn("[HAVRIX] Mở rương lỗi: " .. tostring(err)) end
+        autoChestBusy = false
+    end
+
+    local teleButton = Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 32),
+        BackgroundColor3 = Card,
+        Text = "Tele Mở Rương",
+        TextColor3 = White,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        LayoutOrder = 1
+    }, FarmPage)
+    Corner(teleButton, 7)
+    Stroke(teleButton, BorderColor, 1.2, 0.22)
+
+    teleButton.MouseButton1Click:Connect(function()
+        if autoChestBusy then return end
+        local chest = findNextChest()
+        if not chest then
+            teleButton.Text = "Không tìm thấy rương"
+            task.delay(1.5, function()
+                teleButton.Text = "Tele Mở Rương"
+            end)
+            return
+        end
+        openChest(chest, function() return ScreenGui.Parent ~= nil end)
+    end)
+
+    local function setAutoChest(state)
+        state = state == true
+        if state == autoChestOn then return end
+        autoChestOn = state
+        autoChestRun += 1
+        local run = autoChestRun
+        if state then
+            task.spawn(function()
+                local function running()
+                    return autoChestOn and run == autoChestRun and ScreenGui.Parent ~= nil
+                end
+                while running() do
+                    openChest(findNextChest(), running)
+                    task.wait(1)
+                end
+            end)
+        else
+            teleFarmTo(getCFrameOf(Workspace:FindFirstChild("_Raft")))
+        end
+    end
+
+    AddToggle(FarmPage, "Auto Mở Rương", 2, setAutoChest)
+end
+
 -- Footer
 local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
