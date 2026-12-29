@@ -1204,15 +1204,19 @@ do
     end
 
     UPDATE.Line = function(rec, refs, cam, vs)
-        if rec.rootOn then
-            setPair(refs, {
-                From = Vector2.new(vs.X / 2, vs.Y),
-                To = Vector2.new(rec.rootPos.X, rec.rootPos.Y),
-                Visible = true,
-            })
-        else
-            hidePair(refs)
+        local ok, cf = pcall(rec.model.GetBoundingBox, rec.model)
+        if ok and cf then
+            local rp = cam:WorldToViewportPoint(cf.Position)
+            if rp.Z > 0 then
+                setPair(refs, {
+                    From = Vector2.new(vs.X / 2, 0),
+                    To = Vector2.new(rp.X, rp.Y),
+                    Visible = true,
+                })
+                return
+            end
         end
+        hidePair(refs)
     end
 
     UPDATE.Ray = function(rec, refs, cam)
