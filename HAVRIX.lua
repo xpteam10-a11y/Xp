@@ -1665,6 +1665,95 @@ do
     end)
 end
 
+-- Tab Kill: Head 180
+do
+    local Workspace = game:GetService("Workspace")
+    local RunService = game:GetService("RunService")
+
+    local HEAD180_SPEED = 2880
+    local HEAD180_DEPTH = 1
+    local HEAD180_RAY_INTERVAL = 0.25
+    local HEAD180_RAY_LENGTH = 500
+    local head180Conn = nil
+    local head180Data = setmetatable({}, { __mode = "k" })
+
+    local function head180Stop()
+        if head180Conn then
+            head180Conn:Disconnect()
+            head180Conn = nil
+        end
+        for model, data in pairs(head180Data) do
+            if model.Parent then
+                pcall(function()
+                    model:PivotTo(data.original)
+                end)
+            end
+        end
+        table.clear(head180Data)
+    end
+
+    local function head180Apply(obj, step, now, params)
+        local data = head180Data[obj]
+        local cf = obj:GetPivot()
+        if not data then
+            data = { original = cf, angle = 0, groundY = nil, nextRay = 0 }
+            head180Data[obj] = data
+        end
+        if now >= data.nextRay then
+            data.nextRay = now + HEAD180_RAY_INTERVAL
+            local hit = Workspace:Raycast(cf.Position + Vector3.new(0, 3, 0), Vector3.new(0, -HEAD180_RAY_LENGTH, 0), params)
+            if hit then
+                data.groundY = hit.Position.Y
+            end
+        end
+        if data.groundY == nil then
+            data.groundY = cf.Position.Y
+        end
+        data.angle = (data.angle + step) % (math.pi * 2)
+        local target = CFrame.new(cf.Position.X, data.groundY + HEAD180_DEPTH, cf.Position.Z)
+            * CFrame.Angles(math.pi, 0, 0)
+            * CFrame.Angles(0, data.angle, 0)
+        obj:PivotTo(target)
+    end
+
+    local function head180Step(dt, now)
+        local debris = Workspace:FindFirstChild("_Debris")
+        local npcs = debris and debris:FindFirstChild("NPCs")
+        if not npcs then return end
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        local exclude = { npcs }
+        if Player.Character then
+            table.insert(exclude, Player.Character)
+        end
+        params.FilterDescendantsInstances = exclude
+        local step = math.rad(HEAD180_SPEED) * dt
+        for _, obj in ipairs(npcs:GetDescendants()) do
+            if obj:IsA("Model") and obj:FindFirstChildWhichIsA("BasePart", true) then
+                pcall(head180Apply, obj, step, now, params)
+            end
+        end
+    end
+
+    local function setHead180(state)
+        head180Stop()
+        if state == true then
+            head180Conn = RunService.Heartbeat:Connect(function(dt)
+                if not ScreenGui.Parent then
+                    head180Stop()
+                    return
+                end
+                pcall(head180Step, math.min(dt, 0.1), os.clock())
+            end)
+        end
+    end
+
+    AddToggle(KillPage, "Head 180", 7, setHead180)
+    AddSlider(KillPage, "Tốc độ xoáy", 360, 7200, HEAD180_SPEED, 8, function(value)
+        HEAD180_SPEED = value
+    end)
+end
+
 -- Tab Main: Tele Farm Lửa, Tele Farm Nén
 do
     local Workspace = game:GetService("Workspace")
