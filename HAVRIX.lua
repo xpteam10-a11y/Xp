@@ -128,7 +128,7 @@ local function MakeDraggable(handle, target, onClickCallback)
 end
 
 -- Main Window
-local BASE_WIDTH, BASE_HEIGHT = 600, 250
+local BASE_WIDTH, BASE_HEIGHT = 550, 350
 local WindowScale = 1
 
 local Main = Create("Frame", {
