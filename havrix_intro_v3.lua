@@ -1,388 +1,262 @@
---[[
-    HAVRIX INTRO V3 (Roblox / Delta Luau Port)
-    Chuyển từ kịch bản intro HAVRIX sang GUI animation chạy trực tiếp trong game
-]]
-
-local Players = game:GetService("Players")
+-- HAVRIX Intro (bám theo video HAVRIX_intro_v3)
 local TweenService = game:GetService("TweenService")
-local RunService = game:GetService("RunService")
-local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
 
-local Player = Players.LocalPlayer
+local IMAGE_ID = "rbxassetid://0" -- Thay bằng ID decal logo HAVRIX đã upload
 
-local ParentGui
-pcall(function()
-    ParentGui = gethui()
-end)
-if not ParentGui then
-    ParentGui = CoreGui
+local CYAN = Color3.fromRGB(0, 230, 255)
+local PURPLE = Color3.fromRGB(170, 90, 255)
+
+local function getParent()
+    local ok, ui = pcall(function()
+        return gethui and gethui()
+    end)
+    if ok and ui then
+        return ui
+    end
+    local ok2, core = pcall(function()
+        return game:GetService("CoreGui")
+    end)
+    if ok2 and core then
+        return core
+    end
+    return Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
-local OldIntro = ParentGui:FindFirstChild("HAVRIX_Intro_V3")
-if OldIntro then
-    OldIntro:Destroy()
+local function tween(obj, duration, props, style, direction)
+    local info = TweenInfo.new(duration, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out)
+    local t = TweenService:Create(obj, info, props)
+    t:Play()
+    return t
 end
 
--- Cấu hình thời gian & màu (khớp tinh thần bản v3)
-local CONFIG = {
-    Duration = 7.2,
-    ParticleCount = 48,
-    LogoAssetId = "", -- Tuỳ chọn: điền "rbxassetid://..." nếu muốn hiện logo tròn ở giữa
-    Cyan = Color3.fromRGB(0, 229, 255),
-    Purple = Color3.fromRGB(168, 85, 247),
-    BrightPurple = Color3.fromRGB(232, 140, 255),
-    DarkBg = Color3.fromRGB(5, 6, 18),
-    AccentBg = Color3.fromRGB(25, 24, 73),
-    White = Color3.fromRGB(235, 240, 255),
-    AutoOpenMainUI = true
-}
-
-local function Create(class, props, parent)
-    local obj = Instance.new(class)
+local function newFrame(parent, props)
+    local f = Instance.new("Frame")
+    f.BorderSizePixel = 0
     for k, v in pairs(props) do
-        obj[k] = v
+        f[k] = v
     end
-    obj.Parent = parent
-    return obj
+    f.Parent = parent
+    return f
 end
 
-local function Clamp01(x)
-    return math.clamp(x, 0, 1)
+local function newText(parent, props)
+    local l = Instance.new("TextLabel")
+    l.BackgroundTransparency = 1
+    for k, v in pairs(props) do
+        l[k] = v
+    end
+    l.Parent = parent
+    return l
 end
 
-local function EaseOutCubic(x)
-    x = Clamp01(x)
-    return 1 - (1 - x) ^ 3
+local function addCorner(obj, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = radius or UDim.new(1, 0)
+    c.Parent = obj
+    return c
 end
 
-local ScreenGui = Create("ScreenGui", {
-    Name = "HAVRIX_Intro_V3",
-    ResetOnSpawn = false,
-    IgnoreGuiInset = true,
-    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-    DisplayOrder = 999,
-    Parent = ParentGui
-})
+local function addGradient(obj, c1, c2)
+    local g = Instance.new("UIGradient")
+    g.Color = ColorSequence.new(c1, c2)
+    g.Parent = obj
+    return g
+end
 
-local Root = Create("Frame", {
-    Name = "Root",
-    Size = UDim2.fromScale(1, 1),
-    BackgroundColor3 = CONFIG.DarkBg,
-    BorderSizePixel = 0,
-    ClipsDescendants = true
-}, ScreenGui)
+local function playIntro(onFinish)
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "HavrixIntro"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.DisplayOrder = 9999
+    gui.Parent = getParent()
 
-Create("UIGradient", {
-    Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, CONFIG.AccentBg),
-        ColorSequenceKeypoint.new(0.5, CONFIG.DarkBg),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 8, 30))
-    }),
-    Rotation = 35
-}, Root)
+    local root = Instance.new("CanvasGroup")
+    root.Size = UDim2.fromScale(1, 1)
+    root.BackgroundColor3 = Color3.fromRGB(8, 6, 16)
+    root.BorderSizePixel = 0
+    root.GroupTransparency = 1
+    root.Parent = gui
 
--- Lớp hạt sáng (particles)
-local ParticleLayer = Create("Frame", {
-    Name = "Particles",
-    Size = UDim2.fromScale(1, 1),
-    BackgroundTransparency = 1,
-    ZIndex = 2
-}, Root)
+    -- Bụi sao
+    local rng = Random.new()
+    for _ = 1, 70 do
+        local x = rng:NextNumber()
+        local y = rng:NextNumber()
+        local size = rng:NextInteger(2, 4)
+        local star = newFrame(root, {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(x, y),
+            Size = UDim2.fromOffset(size, size),
+            BackgroundColor3 = rng:NextNumber() > 0.5 and Color3.fromRGB(200, 160, 255) or Color3.fromRGB(120, 255, 240),
+            BackgroundTransparency = rng:NextNumber(0.2, 0.6),
+        })
+        addCorner(star)
+        tween(star, 11, {Position = UDim2.fromScale(x, y - 0.12)}, Enum.EasingStyle.Linear)
+    end
 
-local rng = Random.new(7)
-local particles = {}
-for i = 1, CONFIG.ParticleCount do
-    local sz = rng:NextNumber(4, 11)
-    local dot = Create("Frame", {
+    -- Dòng chào mừng
+    local welcome = newText(root, {
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Size = UDim2.fromOffset(sz, sz),
-        Position = UDim2.fromScale(rng:NextNumber(0.05, 0.95), rng:NextNumber(0.05, 0.95)),
-        BackgroundColor3 = (i % 2 == 0) and CONFIG.Cyan or CONFIG.Purple,
-        BorderSizePixel = 0,
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(900, 50),
+        Text = "CHÀO MỪNG ĐẾN VỚI HAVRIX",
+        Font = Enum.Font.GothamBold,
+        TextSize = 32,
+        TextColor3 = Color3.fromRGB(235, 225, 255),
+        TextTransparency = 1,
+    })
+
+    -- Logo và vòng xoay
+    local holder = newFrame(root, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.42),
+        Size = UDim2.fromOffset(240, 240),
         BackgroundTransparency = 1,
-        ZIndex = 2
-    }, ParticleLayer)
-
-    Create("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
-
-    table.insert(particles, {
-        Frame = dot,
-        Angle = rng:NextNumber(0, math.pi * 2),
-        RadiusX = rng:NextNumber(0.18, 0.42),
-        RadiusY = rng:NextNumber(0.14, 0.34),
-        Speed = rng:NextNumber(0.5, 1.4),
-        Phase = rng:NextNumber(0, math.pi * 2),
-        StartScale = rng:NextNumber(0.05, 0.95),
-        StartY = rng:NextNumber(0.1, 0.9)
     })
+
+    local rings, strokes = {}, {}
+    for i, size in ipairs({300, 340}) do
+        local ring = newFrame(holder, {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(size, size),
+            BackgroundTransparency = 1,
+        })
+        addCorner(ring, UDim.new(0.18, 0))
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = PURPLE
+        stroke.Thickness = 3
+        stroke.Transparency = 1
+        stroke.Parent = ring
+        rings[i] = ring
+        strokes[i] = stroke
+    end
+
+    local logo = Instance.new("ImageLabel")
+    logo.AnchorPoint = Vector2.new(0.5, 0.5)
+    logo.Position = UDim2.fromScale(0.5, 0.5)
+    logo.Size = UDim2.fromOffset(0, 0)
+    logo.BackgroundTransparency = 1
+    logo.Image = IMAGE_ID
+    logo.ImageTransparency = 0
+    logo.ClipsDescendants = true
+    logo.Parent = holder
+
+    local sheen = newFrame(logo, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(-0.4, 0.5),
+        Size = UDim2.fromOffset(60, 400),
+        Rotation = 20,
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BackgroundTransparency = 0.8,
+    })
+
+    -- Chữ HAVRIX, mỗi chữ một màu gradient liên tục
+    local container = newFrame(root, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.45),
+        Size = UDim2.fromOffset(480, 80),
+        BackgroundTransparency = 1,
+    })
+
+    local word = "HAVRIX"
+    local letters = {}
+    for i = 1, #word do
+        local label = newText(container, {
+            Position = UDim2.fromOffset((i - 1) * 78, 30),
+            Size = UDim2.fromOffset(70, 80),
+            Text = word:sub(i, i),
+            Font = Enum.Font.GothamBlack,
+            TextSize = 64,
+            TextColor3 = Color3.fromRGB(255, 255, 255),
+            TextTransparency = 1,
+        })
+        addGradient(label, CYAN:Lerp(PURPLE, (i - 1) / #word), CYAN:Lerp(PURPLE, i / #word))
+        letters[i] = label
+    end
+
+    -- Gạch chân
+    local line = newFrame(root, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.53),
+        Size = UDim2.fromOffset(0, 2),
+        BackgroundColor3 = CYAN,
+    })
+    addGradient(line, CYAN, PURPLE)
+
+    local subtitle = newText(root, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.58),
+        Size = UDim2.fromOffset(600, 30),
+        Text = "Chúc bạn chơi Menu Vui Vẻ",
+        Font = Enum.Font.Gotham,
+        TextSize = 22,
+        TextColor3 = Color3.fromRGB(220, 220, 235),
+        TextTransparency = 1,
+    })
+
+    local tagline = newText(root, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.63),
+        Size = UDim2.fromOffset(600, 24),
+        Text = "SÁNG TẠO  •  KHÁC BIỆT  •  BỨT PHÁ",
+        Font = Enum.Font.GothamBold,
+        TextSize = 14,
+        TextColor3 = Color3.fromRGB(190, 160, 230),
+        TextTransparency = 1,
+    })
+
+    -- 1. Hiện nền và dòng chào mừng
+    tween(root, 0.8, {GroupTransparency = 0})
+    task.wait(0.3)
+    tween(welcome, 0.8, {TextTransparency = 0})
+    task.wait(1.4)
+    tween(welcome, 0.4, {TextTransparency = 1})
+    task.wait(0.4)
+
+    -- 2. Logo xuất hiện, vòng xoay, ánh sáng quét qua
+    tween(logo, 0.8, {Size = UDim2.fromOffset(220, 220)}, Enum.EasingStyle.Back)
+    tween(rings[1], 6, {Rotation = 90}, Enum.EasingStyle.Linear)
+    tween(rings[2], 6, {Rotation = -90}, Enum.EasingStyle.Linear)
+    tween(strokes[1], 0.8, {Transparency = 0.4})
+    tween(strokes[2], 0.8, {Transparency = 0.6})
+    task.wait(0.8)
+    tween(sheen, 1.2, {Position = UDim2.fromScale(1.4, 0.5)}, Enum.EasingStyle.Linear)
+    task.wait(1.6)
+
+    -- 3. Logo mờ đi, chữ HAVRIX hiện từng chữ
+    tween(logo, 0.6, {ImageTransparency = 1})
+    tween(sheen, 0.6, {BackgroundTransparency = 1})
+    tween(strokes[1], 0.6, {Transparency = 1})
+    tween(strokes[2], 0.6, {Transparency = 1})
+    task.wait(0.6)
+    for _, label in ipairs(letters) do
+        tween(label, 0.3, {TextTransparency = 0, Position = UDim2.fromOffset(label.Position.X.Offset, 0)})
+        task.wait(0.1)
+    end
+
+    -- 4. Gạch chân, dòng chào và tagline
+    tween(line, 0.8, {Size = UDim2.fromOffset(380, 2)})
+    task.wait(0.5)
+    tween(subtitle, 0.6, {TextTransparency = 0})
+    task.wait(0.4)
+    tween(tagline, 0.6, {TextTransparency = 0.2})
+    task.wait(3.5)
+
+    -- 5. Thoát intro
+    local out = tween(root, 0.8, {GroupTransparency = 1}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+    out.Completed:Wait()
+    gui:Destroy()
+
+    if typeof(onFinish) == "function" then
+        onFinish()
+    end
 end
 
--- Vòng năng lượng & Logo tuỳ chọn
-local Ring = Create("Frame", {
-    Name = "EnergyRing",
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.46),
-    Size = UDim2.fromOffset(10, 10),
-    BackgroundTransparency = 1,
-    ZIndex = 3
-}, Root)
-Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Ring)
-
-local RingStroke = Create("UIStroke", {
-    Color = CONFIG.BrightPurple,
-    Thickness = 3,
-    Transparency = 1
-}, Ring)
-
-local LogoImg = Create("ImageLabel", {
-    Name = "LogoImage",
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.44),
-    Size = UDim2.fromOffset(140, 140),
-    BackgroundTransparency = 1,
-    Image = CONFIG.LogoAssetId,
-    ImageTransparency = 1,
-    Visible = CONFIG.LogoAssetId ~= "",
-    ZIndex = 4
-}, Root)
-Create("UICorner", { CornerRadius = UDim.new(1, 0) }, LogoImg)
-
--- Cụm chữ HAVRIX + vệt sáng quét
-local TitleGroup = Create("Frame", {
-    Name = "TitleGroup",
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.48),
-    Size = UDim2.fromOffset(640, 150),
-    BackgroundTransparency = 1,
-    ClipsDescendants = true,
-    ZIndex = 5
-}, Root)
-
-local BrandLabel = Create("TextLabel", {
-    Name = "Brand",
-    Size = UDim2.fromScale(1, 0.72),
-    Position = UDim2.fromScale(0, 0.1),
-    BackgroundTransparency = 1,
-    Text = "H A V R I X",
-    TextColor3 = CONFIG.White,
-    TextScaled = true,
-    Font = Enum.Font.GothamBlack,
-    TextTransparency = 1,
-    ZIndex = 5
-}, TitleGroup)
-
-Create("UIGradient", {
-    Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, CONFIG.Cyan),
-        ColorSequenceKeypoint.new(0.55, CONFIG.BrightPurple),
-        ColorSequenceKeypoint.new(1, CONFIG.Purple)
-    })
-}, BrandLabel)
-
-local Underline = Create("Frame", {
-    Name = "Underline",
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.92),
-    Size = UDim2.fromOffset(0, 4),
-    BackgroundColor3 = CONFIG.Cyan,
-    BorderSizePixel = 0,
-    ZIndex = 6
-}, TitleGroup)
-Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Underline)
-
-local Sweep = Create("Frame", {
-    Name = "Sweep",
-    Size = UDim2.new(0, 90, 1.4, 0),
-    Position = UDim2.new(-0.25, 0, -0.2, 0),
-    BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-    BackgroundTransparency = 0.55,
-    BorderSizePixel = 0,
-    Rotation = 18,
-    ZIndex = 7
-}, TitleGroup)
-
-Create("UIGradient", {
-    Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 1),
-        NumberSequenceKeypoint.new(0.5, 0),
-        NumberSequenceKeypoint.new(1, 1)
-    })
-}, Sweep)
-
--- Dòng chào & Slogan
-local WelcomeLabel = Create("TextLabel", {
-    Name = "Welcome",
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.65),
-    Size = UDim2.new(0.9, 0, 0, 42),
-    BackgroundTransparency = 1,
-    Text = "CHÀO MỪNG ĐẾN VỚI HAVRIX",
-    TextColor3 = CONFIG.White,
-    TextScaled = true,
-    Font = Enum.Font.GothamBold,
-    TextTransparency = 1,
-    ZIndex = 6
-}, Root)
-
-local SubLabel = Create("TextLabel", {
-    Name = "Subtitle",
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.75),
-    Size = UDim2.new(0.9, 0, 0, 28),
-    BackgroundTransparency = 1,
-    Text = "Chúc bạn chơi Menu Vui Vẻ",
-    TextColor3 = CONFIG.BrightPurple,
-    TextScaled = true,
-    Font = Enum.Font.GothamMedium,
-    TextTransparency = 1,
-    ZIndex = 6
-}, Root)
-
-local TaglineLabel = Create("TextLabel", {
-    Name = "Tagline",
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.84),
-    Size = UDim2.new(0.9, 0, 0, 22),
-    BackgroundTransparency = 1,
-    Text = "SÁNG TẠO  •  KHÁC BIỆT  •  BỨT PHÁ",
-    TextColor3 = CONFIG.Cyan,
-    TextScaled = true,
-    Font = Enum.Font.GothamBold,
-    TextTransparency = 1,
-    ZIndex = 6
-}, Root)
-
--- Flash & Fade overlay
-local Flash = Create("Frame", {
-    Name = "Flash",
-    Size = UDim2.fromScale(1, 1),
-    BackgroundColor3 = Color3.fromRGB(215, 180, 255),
-    BackgroundTransparency = 1,
-    BorderSizePixel = 0,
-    ZIndex = 20
-}, Root)
-
-local Fade = Create("Frame", {
-    Name = "Fade",
-    Size = UDim2.fromScale(1, 1),
-    BackgroundColor3 = Color3.new(0, 0, 0),
-    BackgroundTransparency = 0,
-    BorderSizePixel = 0,
-    ZIndex = 30
-}, Root)
-
--- Nút Skip
-local SkipBtn = Create("TextButton", {
-    Name = "Skip",
-    AnchorPoint = Vector2.new(1, 0),
-    Position = UDim2.new(1, -18, 0, 18),
-    Size = UDim2.fromOffset(84, 30),
-    BackgroundColor3 = Color3.fromRGB(20, 16, 36),
-    Text = "BỎ QUA",
-    TextColor3 = CONFIG.White,
-    TextSize = 12,
-    Font = Enum.Font.GothamBold,
-    AutoButtonColor = false,
-    ZIndex = 40
-}, Root)
-Create("UICorner", { CornerRadius = UDim.new(0, 8) }, SkipBtn)
-Create("UIStroke", { Color = CONFIG.Purple, Thickness = 1.2 }, SkipBtn)
-
-local finished = false
-local renderConn
-
-local function FinishIntro()
-    if finished then return end
-    finished = true
-    if renderConn then
-        renderConn:Disconnect()
-        renderConn = nil
-    end
-
-    local outTween = TweenService:Create(Fade, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        BackgroundTransparency = 0
-    })
-    outTween:Play()
-    outTween.Completed:Wait()
-
-    if CONFIG.AutoOpenMainUI then
-        local mainGui = ParentGui:FindFirstChild("HAVRIX_UI")
-        if mainGui then
-            local mainFrame = mainGui:FindFirstChild("Main")
-            if mainFrame then
-                mainFrame.Visible = true
-            end
-        end
-    end
-
-    ScreenGui:Destroy()
-end
-
-SkipBtn.MouseButton1Click:Connect(FinishIntro)
-
--- Fade in đầu
-TweenService:Create(Fade, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-    BackgroundTransparency = 1
-}):Play()
-
--- Animation timeline
-local elapsed = 0
-renderConn = RunService.RenderStepped:Connect(function(dt)
-    if finished then return end
-    elapsed += dt
-    local t = elapsed
-
-    -- Hạt gom về vòng rồi trôi nhẹ
-    local gather = EaseOutCubic(t / 2.0)
-    for i, p in ipairs(particles) do
-        local targetX = 0.5 + math.cos(p.Angle + t * 0.25 * p.Speed) * p.RadiusX
-        local targetY = 0.48 + math.sin(p.Angle + t * 0.25 * p.Speed) * p.RadiusY
-        local x = p.StartScale * (1 - gather) + targetX * gather
-        local y = p.StartY * (1 - gather) + targetY * gather
-        p.Frame.Position = UDim2.fromScale(x, y)
-        local twinkle = 0.25 + 0.55 * (0.5 + 0.5 * math.sin(t * 3.2 + p.Phase))
-        p.Frame.BackgroundTransparency = 1 - twinkle * Clamp01(t / 0.6)
-    end
-
-    -- Vòng năng lượng mở rộng
-    local ringP = EaseOutCubic((t - 0.6) / 1.4)
-    if ringP > 0 then
-        local rSize = 24 + ringP * 260
-        Ring.Size = UDim2.fromOffset(rSize, rSize)
-        RingStroke.Transparency = Clamp01(ringP * 0.92)
-    end
-
-    -- Chữ HAVRIX hiện lên
-    local brandP = EaseOutCubic((t - 1.0) / 0.85)
-    BrandLabel.TextTransparency = 1 - brandP
-    BrandLabel.Position = UDim2.fromScale(0, 0.1 + (1 - brandP) * 0.22)
-    LogoImg.ImageTransparency = 1 - brandP
-
-    -- Gạch chân chạy ngang
-    local lineP = EaseOutCubic((t - 2.0) / 0.7)
-    Underline.Size = UDim2.fromOffset(math.floor(420 * lineP), 4)
-
-    -- Flash nhẹ tại t ≈ 2.2s
-    local flashAmp = math.exp(-((t - 2.2) / 0.14) ^ 2) * 0.45
-    Flash.BackgroundTransparency = 1 - flashAmp
-
-    -- Vệt sáng quét qua chữ
-    local sweepP = Clamp01((t - 3.3) / 1.0)
-    Sweep.Position = UDim2.new(-0.25 + sweepP * 1.45, 0, -0.2, 0)
-
-    -- Câu chào & tagline
-    local wP = EaseOutCubic((t - 2.5) / 0.7)
-    WelcomeLabel.TextTransparency = 1 - wP
-    WelcomeLabel.Position = UDim2.fromScale(0.5, 0.65 + (1 - wP) * 0.05)
-
-    local sP = EaseOutCubic((t - 3.2) / 0.7)
-    SubLabel.TextTransparency = 1 - sP
-    SubLabel.Position = UDim2.fromScale(0.5, 0.75 + (1 - sP) * 0.04)
-
-    local tagP = EaseOutCubic((t - 4.0) / 0.75)
-    TaglineLabel.TextTransparency = 1 - tagP * 0.88
-
-    if t >= CONFIG.Duration then
-        FinishIntro()
-    end
+-- Gọi intro, xong thì mở menu.
+-- Thay phần trong function bằng lệnh mở menu HAVRIX của bạn.
+playIntro(function()
+    -- Ví dụ: menuGui.Enabled = true
 end)
