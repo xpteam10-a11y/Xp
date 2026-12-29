@@ -1,5 +1,5 @@
 --[[
-    HAVRIX UI V1.1 (400x260 Fixed Borders, No Clipping, No Overflow)
+    HAVRIX UI V1.1 (400x260 Fixed Borders, Tabs & Cards)
     PHANTOM NEON
     Designed for Delta Executor
 ]]
@@ -30,7 +30,7 @@ local BrightPurple = Color3.fromRGB(190, 75, 255)
 local Dark = Color3.fromRGB(10, 9, 17)
 local Panel = Color3.fromRGB(19, 16, 29)
 local Card = Color3.fromRGB(27, 23, 39)
-local BorderColor = Color3.fromRGB(65, 35, 90)
+local BorderColor = Color3.fromRGB(115, 62, 165)
 local White = Color3.fromRGB(245, 240, 255)
 local Gray = Color3.fromRGB(155, 145, 170)
 
@@ -51,7 +51,7 @@ local function Create(class, properties, parent)
 end
 
 local function Corner(parent, radius)
-    return Create("UICorner", {
+    return Create("UICner" == class and "UICorner" or "UICorner", {
         CornerRadius = UDim.new(0, radius)
     }, parent)
 end
@@ -59,8 +59,8 @@ end
 local function Stroke(parent, color, thickness, transparency, mode)
     return Create("UIStroke", {
         Color = color,
-        Thickness = thickness or 1,
-        Transparency = transparency or 0,
+        Thickness = thickness or 1.25,
+        Transparency = transparency or 0.15,
         ApplyStrokeMode = mode or Enum.ApplyStrokeMode.Border
     }, parent)
 end
@@ -88,7 +88,7 @@ local GAP = 5
 local SIDEBAR_WIDTH = 104
 local WindowScale = 1
 
--- Main outer frame (KHONG ClipsDescendants de khong mat vien/goc)
+-- Main outer frame (KHONG ClipsDescendants de giu vien ngoai)
 local Main = Create("Frame", {
     Name = "Main",
     AnchorPoint = Vector2.new(0.5, 0.5),
@@ -101,9 +101,8 @@ local Main = Create("Frame", {
 
 local MainScale = Create("UIScale", { Scale = 1 }, Main)
 Corner(Main, 12)
-local MainStroke = Stroke(Main, BrightPurple, 1.6, 0.12)
+local MainStroke = Stroke(Main, BrightPurple, 1.8, 0.08)
 
--- Inner background (cat gradient theo goc ma khong lam mat vien ngoai)
 local MainBg = Create("Frame", {
     Name = "Background",
     Size = UDim2.new(1, 0, 1, 0),
@@ -209,7 +208,7 @@ local Header = Create("Frame", {
     ClipsDescendants = true
 }, MainContent)
 Corner(Header, 9)
-Stroke(Header, BorderColor, 1, 0.2)
+Stroke(Header, BorderColor, 1.2, 0.2)
 
 local Logo = Create("TextLabel", {
     Size = UDim2.new(1, -124, 0, 20),
@@ -267,7 +266,7 @@ local Version = Create("TextLabel", {
     LayoutOrder = 1
 }, Controls)
 Corner(Version, 6)
-Stroke(Version, Purple, 1, 0.3)
+Stroke(Version, Purple, 1.2, 0.2)
 
 local Minimize = Create("TextButton", {
     Size = UDim2.new(0, 26, 0, 26),
@@ -280,7 +279,7 @@ local Minimize = Create("TextButton", {
     LayoutOrder = 2
 }, Controls)
 Corner(Minimize, 6)
-Stroke(Minimize, Purple, 1, 0.3)
+Stroke(Minimize, Purple, 1.2, 0.2)
 
 local Close = Create("TextButton", {
     Size = UDim2.new(0, 26, 0, 26),
@@ -293,7 +292,7 @@ local Close = Create("TextButton", {
     LayoutOrder = 3
 }, Controls)
 Corner(Close, 6)
-Stroke(Close, Purple, 1, 0.3)
+Stroke(Close, Purple, 1.2, 0.2)
 
 -- Body (Sidebar + Content)
 local BODY_TOP = OUTER_PAD + HEADER_HEIGHT + GAP
@@ -316,11 +315,11 @@ local Sidebar = Create("Frame", {
     ClipsDescendants = true
 }, Body)
 Corner(Sidebar, 9)
-Stroke(Sidebar, BorderColor, 1, 0.25)
+Stroke(Sidebar, BorderColor, 1.2, 0.2)
 
 local TabList = Create("ScrollingFrame", {
-    Size = UDim2.new(1, -6, 1, -6),
-    Position = UDim2.new(0, 3, 0, 3),
+    Size = UDim2.new(1, -4, 1, -4),
+    Position = UDim2.new(0, 2, 0, 2),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
     ScrollBarThickness = 2,
@@ -328,6 +327,13 @@ local TabList = Create("ScrollingFrame", {
     CanvasSize = UDim2.new(0, 0, 0, 0),
     AutomaticCanvasSize = Enum.AutomaticSize.Y
 }, Sidebar)
+
+Create("UIPadding", {
+    PaddingTop = UDim.new(0, 2),
+    PaddingBottom = UDim.new(0, 2),
+    PaddingLeft = UDim.new(0, 2),
+    PaddingRight = UDim.new(0, 4)
+}, TabList)
 
 Create("UIListLayout", {
     Padding = UDim.new(0, 4),
@@ -346,7 +352,7 @@ local Content = Create("Frame", {
     ClipsDescendants = true
 }, Body)
 Corner(Content, 9)
-Stroke(Content, BorderColor, 1, 0.25)
+Stroke(Content, BorderColor, 1.2, 0.2)
 
 local PageTitle = Create("TextLabel", {
     Size = UDim2.new(1, -14, 0, 20),
@@ -361,8 +367,8 @@ local PageTitle = Create("TextLabel", {
 }, Content)
 
 local PageContainer = Create("Frame", {
-    Size = UDim2.new(1, -10, 1, -26),
-    Position = UDim2.new(0, 5, 0, 23),
+    Size = UDim2.new(1, -8, 1, -24),
+    Position = UDim2.new(0, 4, 0, 22),
     BackgroundTransparency = 1,
     ClipsDescendants = true
 }, Content)
@@ -385,9 +391,10 @@ local function CreatePage(name)
     }, PageContainer)
 
     Create("UIPadding", {
-        PaddingTop = UDim.new(0, 1),
-        PaddingRight = UDim.new(0, 4),
-        PaddingBottom = UDim.new(0, 4)
+        PaddingTop = UDim.new(0, 2),
+        PaddingBottom = UDim.new(0, 4),
+        PaddingLeft = UDim.new(0, 2),
+        PaddingRight = UDim.new(0, 5)
     }, page)
 
     Create("UIListLayout", {
@@ -415,7 +422,7 @@ local function AddTab(name, symbol, order)
     }, TabList)
 
     Corner(button, 7)
-    local outline = Stroke(button, BorderColor, 1, 0.45)
+    local outline = Stroke(button, BorderColor, 1.2, 0.25)
     TabButtons[name] = { Button = button, Stroke = outline }
     return button, outline
 end
@@ -432,7 +439,8 @@ local function SwitchTab(name)
         }, 0.16)
         Tween(data.Stroke, {
             Color = selected and BrightPurple or BorderColor,
-            Transparency = selected and 0.1 or 0.45
+            Thickness = selected and 1.5 or 1.2,
+            Transparency = selected and 0.05 or 0.25
         }, 0.16)
     end
     PageTitle.Text = "♛  " .. string.upper(name)
@@ -443,10 +451,10 @@ local function AddLabel(page, title, description)
         Size = UDim2.new(1, 0, 0, 38),
         BackgroundColor3 = Card,
         BorderSizePixel = 0,
-        ClipsDescendants = true
+        ClipsDescendants = false
     }, page)
     Corner(box, 7)
-    Stroke(box, BorderColor, 1, 0.35)
+    Stroke(box, BorderColor, 1.2, 0.22)
 
     Create("TextLabel", {
         Size = UDim2.new(1, -14, 0, 15),
@@ -482,10 +490,10 @@ local function AddToggle(page, title, description, callback)
         Size = UDim2.new(1, 0, 0, 38),
         BackgroundColor3 = Card,
         BorderSizePixel = 0,
-        ClipsDescendants = true
+        ClipsDescendants = false
     }, page)
     Corner(box, 7)
-    Stroke(box, BorderColor, 1, 0.35)
+    Stroke(box, BorderColor, 1.2, 0.22)
 
     Create("TextLabel", {
         Size = UDim2.new(1, -54, 0, 15),
@@ -520,6 +528,7 @@ local function AddToggle(page, title, description, callback)
         AutoButtonColor = false
     }, box)
     Corner(toggle, 999)
+    Stroke(toggle, BrightPurple, 1, 0.35)
 
     local circle = Create("Frame", {
         Size = UDim2.new(0, 12, 0, 12),
@@ -695,4 +704,4 @@ if workspace.CurrentCamera then
     workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(AdaptScreen)
 end
 
-print("[HAVRIX] UI V1.1 (400x260 Fixed) Loaded Successfully")
+print("[HAVRIX] UI V1.1 (400x260 Fixed Borders) Loaded Successfully")
