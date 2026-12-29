@@ -2772,7 +2772,7 @@ do
     seaShellButton.MouseButton1Click:Connect(seaShellRun)
 end
 
--- Tab Main: Auto Ăn, Auto Kho Quả - Thịt
+-- Tab Farm: Auto Ăn, Auto Kho Quả - Thịt
 do
     local Workspace = game:GetService("Workspace")
     local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2899,8 +2899,8 @@ do
         end
     end
 
-    AddToggle(MainPage, "Auto Ăn", 4, setAutoFruit)
-    AddToggle(MainPage, "Auto Kho Quả - Thịt", 5, setKhoQua)
+    AddToggle(FarmPage, "Auto Ăn", 4, setAutoFruit)
+    AddToggle(FarmPage, "Auto Kho Quả - Thịt", 5, setKhoQua)
 end
 
 -- Tab Main: Auto Bắn, Cầm Lên Tay All Súng
