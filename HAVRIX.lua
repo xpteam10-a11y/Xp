@@ -222,13 +222,36 @@ local Logo = Create("TextLabel", {
     TextTruncate = Enum.TextTruncate.AtEnd
 }, Header)
 
-Create("UIGradient", {
+local LogoGradient = Create("UIGradient", {
     Color = ColorSequence.new({
         ColorSequenceKeypoint.new(0, White),
         ColorSequenceKeypoint.new(0.55, BrightPurple),
         ColorSequenceKeypoint.new(1, Purple)
     })
 }, Logo)
+
+do
+    local WAVE_LENGTH = 0.4
+    local WAVE_SPEED = 0.7
+    local POINTS = 20
+    local phase = 0
+    local connection
+
+    connection = game:GetService("RunService").RenderStepped:Connect(function(dt)
+        if not ScreenGui.Parent then
+            connection:Disconnect()
+            return
+        end
+        phase = (phase + dt * WAVE_SPEED) % 1
+        local keypoints = table.create(POINTS)
+        for i = 1, POINTS do
+            local x = (i - 1) / (POINTS - 1)
+            local alpha = 0.5 - 0.5 * math.cos((x / WAVE_LENGTH - phase) * math.pi * 2)
+            keypoints[i] = ColorSequenceKeypoint.new(x, Purple:Lerp(White, alpha))
+        end
+        LogoGradient.Color = ColorSequence.new(keypoints)
+    end)
+end
 
 local Subtitle = Create("TextLabel", {
     Size = UDim2.new(1, -124, 0, 12),
@@ -2121,6 +2144,137 @@ do
     Stroke(seaShellButton, BorderColor, 1.2, 0.22)
 
     seaShellButton.MouseButton1Click:Connect(seaShellRun)
+end
+
+-- Tab Main: Auto Ăn, Auto Kho Quả - Thịt
+do
+    local Workspace = game:GetService("Workspace")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local LocalPlayer = Player
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function getCFrameOf(inst)
+        if not inst then return nil end
+        if inst:IsA("Model") then
+            local ok, cf = pcall(function() return inst:GetPivot() end)
+            if ok then return cf end
+        elseif inst:IsA("BasePart") then
+            return inst.CFrame
+        end
+        return nil
+    end
+
+    local function teleFarmGetRemote(name)
+        local events = ReplicatedStorage:FindFirstChild("Events")
+        local gameplay = events and events:FindFirstChild("Gameplay")
+        return gameplay and gameplay:FindFirstChild(name)
+    end
+
+    local FRUIT_SET = { Mushroom = true, Blueberry = true, Watermelon = true }
+    local AutoFruitCfg = { Range = 80 }
+    local autoFruitFired = false
+
+    local function autoFruitFindItem(carryables)
+        local hrp = hrpOfMe()
+        if not hrp then return nil end
+        for _, obj in ipairs(carryables:GetDescendants()) do
+            if FRUIT_SET[obj.Name] and (obj:IsA("Model") or obj:IsA("BasePart")) then
+                local cf = getCFrameOf(obj)
+                if cf and (cf.Position - hrp.Position).Magnitude <= AutoFruitCfg.Range then
+                    return obj
+                end
+            end
+        end
+        return nil
+    end
+
+    local autoFruitOn = false
+    local autoFruitSession = 0
+
+    local function setAutoFruit(state)
+        autoFruitOn = state == true
+        autoFruitSession += 1
+        if not autoFruitOn then return end
+        local session = autoFruitSession
+        task.spawn(function()
+            while autoFruitOn and session == autoFruitSession and ScreenGui.Parent do
+            pcall(function()
+                autoFruitFired = false
+                local carryables = Workspace:FindFirstChild("_Carryables")
+                local events = ReplicatedStorage:FindFirstChild("Events")
+                local gameplay = events and events:FindFirstChild("Gameplay")
+                local interact = gameplay and gameplay:FindFirstChild("InteractCarryable")
+                local fruit = carryables and autoFruitFindItem(carryables)
+                if interact and fruit then
+                    local args = {
+                        [1] = fruit,
+                    }
+                    interact:FireServer(table.unpack(args))
+                    autoFruitFired = true
+                end
+            end)
+            task.wait(autoFruitFired and 0.15 or 0.3)
+            end
+        end)
+    end
+
+    local KhoQuaCfg = { Range = 50, Delay = 0.2 }
+    local KHO_QUA_ITEMS = {
+        ["Mushroom"] = true,
+        ["Blueberry"] = true,
+        ["Watermelon"] = true,
+        ["Meat"] = true,
+        ["Chicken Fillet"] = true,
+        ["Chicken"] = true,
+        ["Fillet"] = true,
+        ["Steak"] = true,
+        ["Coconut"] = true,
+    }
+    local khoQuaOn = false
+    local khoQuaRunning = false
+
+    local function khoQuaStep()
+        local hrp = hrpOfMe()
+        if not hrp then return end
+        local carryables = Workspace:FindFirstChild("_Carryables")
+        local pickRemote = teleFarmGetRemote("PickUpCarryable")
+        if not (carryables and pickRemote) then return end
+
+        local origin = hrp.Position
+        for _, item in ipairs(carryables:GetChildren()) do
+            if not (khoQuaOn and ScreenGui.Parent) then break end
+            if KHO_QUA_ITEMS[item.Name] then
+                local cf = getCFrameOf(item)
+                if cf and (cf.Position - origin).Magnitude <= KhoQuaCfg.Range then
+                    pcall(function()
+                        pickRemote:FireServer(item, cf.Position)
+                    end)
+                    task.wait(KhoQuaCfg.Delay)
+                end
+            end
+        end
+    end
+
+    local function setKhoQua(state)
+        khoQuaOn = state and true or false
+        if khoQuaOn and not khoQuaRunning then
+            khoQuaRunning = true
+            task.spawn(function()
+                while khoQuaOn and ScreenGui.Parent do
+                    pcall(khoQuaStep)
+                    task.wait(0.1)
+                end
+                khoQuaRunning = false
+            end)
+        end
+    end
+
+    AddToggle(MainPage, "Auto Ăn", 4, setAutoFruit)
+    AddToggle(MainPage, "Auto Kho Quả - Thịt", 5, setKhoQua)
 end
 
 -- Footer
