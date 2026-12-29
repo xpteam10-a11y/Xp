@@ -1914,31 +1914,77 @@ do
         autoChestBusy = false
     end
 
-    local teleButton = Create("TextButton", {
-        Size = UDim2.new(1, 0, 0, 32),
-        BackgroundColor3 = Card,
-        Text = "Tele Mở Rương",
-        TextColor3 = White,
-        TextSize = 9.5,
+    local chestButton = Create("TextButton", {
+        Name = "HAVRIX_Chest",
+        Size = UDim2.new(0, 120, 0, 40),
+        Position = UDim2.new(0, 16, 0.5, 34),
+        BackgroundColor3 = Dark,
+        Text = "Hiện Rương",
+        TextColor3 = BrightPurple,
+        TextSize = 10,
         Font = Enum.Font.GothamBold,
+        TextTruncate = Enum.TextTruncate.AtEnd,
         AutoButtonColor = false,
-        LayoutOrder = 1
-    }, FarmPage)
-    Corner(teleButton, 7)
-    Stroke(teleButton, BorderColor, 1.2, 0.22)
+        Visible = false,
+        ZIndex = 20
+    }, ScreenGui)
+    Corner(chestButton, 9)
+    Stroke(chestButton, BrightPurple, 1.5, 0.05)
 
-    teleButton.MouseButton1Click:Connect(function()
+    local teleChestOn = false
+    local teleChestRun = 0
+    local currentChest = nil
+
+    local function refreshChestButton()
         if autoChestBusy then return end
-        local chest = findNextChest()
-        if not chest then
-            teleButton.Text = "Không tìm thấy rương"
-            task.delay(1.5, function()
-                teleButton.Text = "Tele Mở Rương"
-            end)
-            return
+        local chest, dist = nil, nil
+        if teleChestOn then chest, dist = findNextChest() end
+        currentChest = chest
+        chestButton.Visible = chest ~= nil
+        if chest then
+            chestButton.Text = "Hiện Rương\n" .. chest.Name .. " (" .. math.floor(dist) .. ")"
         end
-        openChest(chest, function() return ScreenGui.Parent ~= nil end)
+    end
+
+    MakeDraggable(chestButton, chestButton, function()
+        local chest = currentChest
+        if not teleChestOn or autoChestBusy or not chest or not chest.Parent then return end
+        task.spawn(function()
+            openChest(chest, function() return teleChestOn and ScreenGui.Parent ~= nil end)
+            refreshChestButton()
+        end)
     end)
+
+    local function setTeleChest(state)
+        teleChestOn = state == true
+        teleChestRun += 1
+        local run = teleChestRun
+        if teleChestOn then
+            task.spawn(function()
+                while teleChestOn and run == teleChestRun and ScreenGui.Parent do
+                    pcall(refreshChestButton)
+                    task.wait(1)
+                end
+            end)
+        else
+            currentChest = nil
+            chestButton.Visible = false
+        end
+    end
+
+    AddToggle(FarmPage, "Tele Mở Rương", 1, setTeleChest)
+
+    local returnCF = nil
+
+    local function returnToOldPosition()
+        local hrp = hrpOfMe()
+        if hrp and returnCF then
+            pcall(function()
+                hrp.CFrame = returnCF
+            end)
+        end
+        returnCF = nil
+    end
 
     local function setAutoChest(state)
         state = state == true
@@ -1952,12 +1998,22 @@ do
                     return autoChestOn and run == autoChestRun and ScreenGui.Parent ~= nil
                 end
                 while running() do
-                    openChest(findNextChest(), running)
-                    task.wait(1)
+                    local chest = findNextChest()
+                    if chest then
+                        local hrp = hrpOfMe()
+                        if hrp and not returnCF then
+                            returnCF = hrp.CFrame
+                        end
+                        openChest(chest, running)
+                        task.wait(0.1)
+                    else
+                        returnToOldPosition()
+                        task.wait(1)
+                    end
                 end
             end)
         else
-            teleFarmTo(getCFrameOf(Workspace:FindFirstChild("_Raft")))
+            returnToOldPosition()
         end
     end
 
