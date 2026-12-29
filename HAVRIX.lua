@@ -1867,7 +1867,7 @@ do
     local autoChestOn = false
     local autoChestBusy = false
     local autoChestRun = 0
-    local visitedChests = setmetatable({}, { __mode = "k" })
+    local visitedChests = {}
 
     local function isChest(obj)
         return (obj:IsA("Model") or obj:IsA("BasePart")) and string.find(string.lower(obj.Name), "chest", 1, true) ~= nil
@@ -1902,10 +1902,10 @@ do
                 visitedChests[chest] = true
                 return
             end
+            visitedChests[chest] = true
             teleFarmTo(getCFrameOf(prompt.Parent) or getCFrameOf(chest))
             task.wait(0.5)
             if not stillWanted() then return end
-            visitedChests[chest] = true
             prompt.HoldDuration = 0
             fireproximityprompt(prompt)
             task.wait(1)
