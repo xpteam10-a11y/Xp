@@ -1334,6 +1334,81 @@ do
     end)
 end
 
+-- Tab Main: Tree Aura
+do
+    local Workspace = game:GetService("Workspace")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local LocalPlayer = Player
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local TreeAuraCfg = { Radius = 100, Interval = 0, MaxTargets = 5 }
+    local treeAuraOn = false
+    local treeAuraRunning = false
+    local treeAuraCounter = 1
+
+    local function treeGetModels()
+        local list = {}
+        local debris = Workspace:FindFirstChild("_Debris")
+        local islands = debris and debris:FindFirstChild("Islands")
+        if not islands then return list end
+        for _, obj in ipairs(islands:GetDescendants()) do
+            if obj:IsA("Model") and obj.Parent and obj.Parent.Name == "Trees" then
+                table.insert(list, obj)
+            end
+        end
+        return list
+    end
+
+    local function treeGetRootPart(model)
+        return model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+    end
+
+    local function treeAuraStep()
+        local hrp = hrpOfMe()
+        local remote = ReplicatedStorage:FindFirstChild("AxeHit")
+        if not (hrp and remote and remote:IsA("RemoteEvent")) then return end
+        local candidates = {}
+        for _, model in ipairs(treeGetModels()) do
+            local root = treeGetRootPart(model)
+            if root then
+                local d = (root.Position - hrp.Position).Magnitude
+                if d <= TreeAuraCfg.Radius then
+                    table.insert(candidates, { m = model, d = d })
+                end
+            end
+        end
+        table.sort(candidates, function(a, b) return a.d < b.d end)
+        for index, c in ipairs(candidates) do
+            if not treeAuraOn or index > TreeAuraCfg.MaxTargets then break end
+            local counter = treeAuraCounter
+            treeAuraCounter += 1
+            pcall(function()
+                remote:FireServer(c.m, "tree", counter)
+            end)
+        end
+    end
+
+    local function setTreeAura(state)
+        treeAuraOn = state == true
+        if treeAuraOn and not treeAuraRunning then
+            treeAuraRunning = true
+            task.spawn(function()
+                while treeAuraOn and ScreenGui.Parent do
+                    pcall(treeAuraStep)
+                    task.wait(TreeAuraCfg.Interval)
+                end
+                treeAuraRunning = false
+            end)
+        end
+    end
+
+    AddToggle(MainPage, "Tree Aura", 1, setTreeAura)
+end
+
 -- Footer
 local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
