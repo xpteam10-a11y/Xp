@@ -1,9 +1,4 @@
---[[
-    HAVRIX UI V1.1 (400x260 Fixed Borders, Tabs & Cards)
-    PHANTOM NEON
-    Designed for Delta Executor
-]]
-
+loadstring(game:HttpGet("https://raw.githubusercontent.com/xpteam10-a11y/Xp/refs/heads/main/havrix_intro_v3.py"))()
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
