@@ -2252,7 +2252,7 @@ do
     end)
 end
 
--- Tab Main: Tele Farm Lửa, Tele Farm Nén
+-- Tab Farm: Tele Farm Lửa, Tele Farm Nén
 do
     local Workspace = game:GetService("Workspace")
     local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2483,8 +2483,8 @@ do
         end
     end
 
-    AddToggle(MainPage, "Tele Farm Lửa", 2, setTeleFarm)
-    AddToggle(MainPage, "Tele Farm Nén", 3, setTeleFarmNen)
+    AddToggle(FarmPage, "Tele Farm Lửa", 6, setTeleFarm)
+    AddToggle(FarmPage, "Tele Farm Nén", 7, setTeleFarmNen)
 end
 
 -- Tab Farm: Tele Mở Rương, Auto Mở Rương
