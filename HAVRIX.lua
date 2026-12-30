@@ -74,13 +74,13 @@ local function Tween(object, properties, duration, easingStyle, easingDirection)
     return animation
 end
 
--- Layout constants (400 x 260)
-local BASE_WIDTH, BASE_HEIGHT = 400, 260
+-- Layout constants (300 x 160)
+local BASE_WIDTH, BASE_HEIGHT = 300, 160
 local OUTER_PAD = 6
-local HEADER_HEIGHT = 38
-local FOOTER_HEIGHT = 16
-local GAP = 5
-local SIDEBAR_WIDTH = 104
+local HEADER_HEIGHT = 34
+local FOOTER_HEIGHT = 14
+local GAP = 4
+local SIDEBAR_WIDTH = 84
 local WindowScale = 1
 
 -- Main outer frame (KHONG ClipsDescendants de giu vien ngoai)
@@ -499,7 +499,7 @@ end
 local function AddTab(name, symbol, order)
     local button = Create("TextButton", {
         Name = name,
-        Size = UDim2.new(1, 0, 0, 27),
+        Size = UDim2.new(1, 0, 0, 22),
         BackgroundColor3 = Card,
         Text = "  " .. symbol .. " " .. name,
         TextColor3 = Gray,
@@ -538,7 +538,7 @@ end
 
 local function AddInfoCard(page, title, value, order)
     local box = Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 38),
+        Size = UDim2.new(1, 0, 0, 36),
         BackgroundColor3 = Card,
         BorderSizePixel = 0,
         ClipsDescendants = false,
@@ -634,7 +634,7 @@ SwitchTab("Thông Tin")
 local function AddToggle(page, title, order, callback, startOn)
     local state = false
     local button = Create("TextButton", {
-        Size = UDim2.new(1, 0, 0, 32),
+        Size = UDim2.new(1, 0, 0, 26),
         BackgroundColor3 = Card,
         Text = title .. ": TẮT",
         TextColor3 = Gray,
@@ -1538,7 +1538,7 @@ end
 -- Tab Other: Fly Air, Speed, Night Vision, Fix Lag
 local function AddSlider(page, title, minValue, maxValue, default, order, callback)
     local box = Create("Frame", {
-        Size = UDim2.new(1, 0, 0, 38),
+        Size = UDim2.new(1, 0, 0, 36),
         BackgroundColor3 = Card,
         BorderSizePixel = 0,
         LayoutOrder = order
@@ -2096,7 +2096,7 @@ do
     AddToggle(KillPage, "FRT Trước Mặt", 3, setFrt)
 
     local modeButton = Create("TextButton", {
-        Size = UDim2.new(1, 0, 0, 32),
+        Size = UDim2.new(1, 0, 0, 26),
         BackgroundColor3 = Card,
         Text = "Kiểu FRT: " .. frtMode,
         TextColor3 = White,
@@ -2842,7 +2842,7 @@ do
     end
 
     local seaShellButton = Create("TextButton", {
-        Size = UDim2.new(1, 0, 0, 32),
+        Size = UDim2.new(1, 0, 0, 26),
         BackgroundColor3 = Card,
         Text = "Farm Seashell",
         TextColor3 = White,
