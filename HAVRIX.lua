@@ -581,6 +581,7 @@ local MainTab = AddTab("Main", "◈", 3)
 local FarmTab = AddTab("Farm", "⚡", 4)
 local OtherTab = AddTab("Other", "⚙", 6)
 local EspTab = AddTab("Esp", "◎", 5)
+local BringTab = AddTab("Tele Bring", "⇄", 7)
 
 local InfoPage = CreatePage("Thông Tin")
 local KillPage = CreatePage("Kill")
@@ -588,6 +589,7 @@ local MainPage = CreatePage("Main")
 local FarmPage = CreatePage("Farm")
 local OtherPage = CreatePage("Other")
 local EspPage = CreatePage("Esp")
+local BringPage = CreatePage("Tele Bring")
 
 -- Nội dung Tab Thông Tin
 AddInfoCard(InfoPage, "Script", "HAVRIX UI V1.1", 1)
@@ -627,6 +629,7 @@ MainTab.MouseButton1Click:Connect(function() SwitchTab("Main") end)
 FarmTab.MouseButton1Click:Connect(function() SwitchTab("Farm") end)
 OtherTab.MouseButton1Click:Connect(function() SwitchTab("Other") end)
 EspTab.MouseButton1Click:Connect(function() SwitchTab("Esp") end)
+BringTab.MouseButton1Click:Connect(function() SwitchTab("Tele Bring") end)
 
 SwitchTab("Thông Tin")
 
@@ -3032,6 +3035,120 @@ do
     end
 
     AddToggle(FarmPage, "Auto Fish", 6, setAutoFish)
+end
+
+-- Tab Tele Bring: Tele MedKit
+do
+    local Workspace = game:GetService("Workspace")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local LocalPlayer = Player
+
+    local BRING_NAME = "medkit"
+    local BRING_TOOL_NAME = "Medkit"
+    local BRING_TOOL_CLASS = "Tool"
+    local BRING_DELAY = 0.3
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function getCFrameOf(inst)
+        if not inst then return nil end
+        if inst:IsA("Model") then
+            local ok, cf = pcall(function() return inst:GetPivot() end)
+            if ok then return cf end
+        elseif inst:IsA("BasePart") then
+            return inst.CFrame
+        end
+        return nil
+    end
+
+    local function getNil(name, class)
+        if not getnilinstances then return nil end
+        for _, v in pairs(getnilinstances()) do
+            if v.ClassName == class and v.Name == name then
+                return v
+            end
+        end
+    end
+
+    local function findWorkspaceMedKit()
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if (obj:IsA("Model") or obj:IsA("BasePart")) and string.lower(obj.Name) == BRING_NAME then
+                return obj
+            end
+        end
+    end
+
+    local bringRunning = false
+
+    local function teleBringDo(origin)
+        local tool = getNil(BRING_TOOL_NAME, BRING_TOOL_CLASS)
+        if not tool then
+            warn("[HAVRIX] Không tìm thấy MedKit trong nil instances")
+            return
+        end
+
+        local medkit = findWorkspaceMedKit()
+        local target = medkit or tool
+        local cf = getCFrameOf(target) or getCFrameOf(target:FindFirstChildWhichIsA("BasePart", true))
+        if not cf then
+            warn("[HAVRIX] Không xác định được vị trí MedKit")
+            return
+        end
+
+        local hrp = hrpOfMe()
+        if hrp then
+            pcall(function()
+                hrp.CFrame = cf + Vector3.new(0, 3, 0)
+            end)
+        end
+
+        local args = { [1] = tool }
+        pcall(function()
+            ReplicatedStorage.Events.Gameplay.InteractCarryable:FireServer(unpack(args))
+        end)
+
+        task.wait(BRING_DELAY)
+
+        local hrpEnd = hrpOfMe()
+        if hrpEnd and origin then
+            pcall(function()
+                hrpEnd.CFrame = origin
+            end)
+        end
+    end
+
+    local function teleBringRun()
+        if bringRunning then return end
+        local hrp = hrpOfMe()
+        if not hrp then
+            warn("[HAVRIX] Chưa có nhân vật")
+            return
+        end
+        bringRunning = true
+        local origin = hrp.CFrame
+        task.spawn(function()
+            pcall(teleBringDo, origin)
+            bringRunning = false
+        end)
+    end
+
+    local teleBringButton = Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 26),
+        BackgroundColor3 = Card,
+        Text = "Tele MedKit",
+        TextColor3 = White,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        LayoutOrder = 1
+    }, BringPage)
+    Corner(teleBringButton, 7)
+    Stroke(teleBringButton, BorderColor, 1.2, 0.22)
+
+    teleBringButton.MouseButton1Click:Connect(teleBringRun)
 end
 
 -- Tab Main: Auto Bắn, Cầm Lên Tay All Súng
