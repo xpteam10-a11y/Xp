@@ -3157,6 +3157,124 @@ do
     teleBringButton.MouseButton1Click:Connect(teleBringRun)
 end
 
+-- Tab Tele Bring: Tele Súng Hoả Mai
+do
+    local Workspace = game:GetService("Workspace")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local LocalPlayer = Player
+
+    local GUN_NAME = "flintlock"
+    local GUN_TOOL_NAME = "Flintlock"
+    local GUN_TOOL_CLASS = "Tool"
+    local GUN_DELAY = 1
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function getCFrameOf(inst)
+        if not inst then return nil end
+        if inst:IsA("Model") then
+            local ok, cf = pcall(function() return inst:GetPivot() end)
+            if ok then return cf end
+        elseif inst:IsA("BasePart") then
+            return inst.CFrame
+        end
+        return nil
+    end
+
+    local function getNil(name, class)
+        if not getnilinstances then return nil end
+        for _, v in pairs(getnilinstances()) do
+            if v.ClassName == class and v.Name == name then
+                return v
+            end
+        end
+    end
+
+    local function findCarryablesGun()
+        local carryables = Workspace:FindFirstChild("_Carryables")
+        if not carryables then return nil end
+        local direct = carryables:FindFirstChild(GUN_TOOL_NAME)
+        if direct then
+            return direct
+        end
+        for _, obj in ipairs(carryables:GetDescendants()) do
+            if (obj:IsA("Model") or obj:IsA("BasePart") or obj:IsA("Tool")) and string.lower(obj.Name) == GUN_NAME then
+                return obj
+            end
+        end
+    end
+
+    local gunRunning = false
+
+    local function gunDo(origin)
+        local gun = findCarryablesGun() or getNil(GUN_TOOL_NAME, GUN_TOOL_CLASS)
+        if not gun then
+            warn("[HAVRIX] Không tìm thấy Súng Hoả Mai")
+            return
+        end
+
+        local cf = getCFrameOf(gun) or getCFrameOf(gun:FindFirstChildWhichIsA("BasePart", true))
+        if not cf then
+            warn("[HAVRIX] Không xác định được vị trí Súng Hoả Mai")
+            return
+        end
+
+        local hrp = hrpOfMe()
+        if hrp then
+            pcall(function()
+                hrp.CFrame = cf + Vector3.new(0, 3, 0)
+            end)
+        end
+
+        local args = { [1] = gun }
+        pcall(function()
+            ReplicatedStorage.Events.Gameplay.InteractCarryable:FireServer(unpack(args))
+        end)
+
+        task.wait(GUN_DELAY)
+
+        local hrpEnd = hrpOfMe()
+        if hrpEnd and origin then
+            pcall(function()
+                hrpEnd.CFrame = origin
+            end)
+        end
+    end
+
+    local function gunRun()
+        if gunRunning then return end
+        local hrp = hrpOfMe()
+        if not hrp then
+            warn("[HAVRIX] Chưa có nhân vật")
+            return
+        end
+        gunRunning = true
+        local origin = hrp.CFrame
+        task.spawn(function()
+            pcall(gunDo, origin)
+            gunRunning = false
+        end)
+    end
+
+    local gunButton = Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 26),
+        BackgroundColor3 = Card,
+        Text = "Tele Súng Hoả Mai",
+        TextColor3 = White,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        LayoutOrder = 2
+    }, BringPage)
+    Corner(gunButton, 7)
+    Stroke(gunButton, BorderColor, 1.2, 0.22)
+
+    gunButton.MouseButton1Click:Connect(gunRun)
+end
+
 -- Tab Main: Auto Bắn, Cầm Lên Tay All Súng
 do
     local Workspace = game:GetService("Workspace")
