@@ -1769,7 +1769,7 @@ do
     AddSlider(OtherPage, "Tốc độ bay", 16, 300, FLY_SPEED, 2, function(value)
         FLY_SPEED = value
     end)
-    RegisterFloatButton("Fly Air", UDim2.new(0.006, 0, 0.406, 0), function() return flyOn end, function() setFlyNoClip(not flyOn) setFlyVisual(flyOn) end)
+    RegisterFloatButton("Fly Air", UDim2.new(0.004, 0, 0.404, 0), function() return flyOn end, function() setFlyNoClip(not flyOn) setFlyVisual(flyOn) end)
 
     -- Speed
     local WALK_SPEED = 50
@@ -2562,7 +2562,7 @@ do
     end
 
     AddToggle(FarmPage, "Tele Farm Lửa", -2, setTeleFarm)
-    RegisterFloatButton("Farm Lửa", UDim2.new(0.823, 0, 0.124, 0), function() return teleFarmOn end, function() setTeleFarm(not teleFarmOn) end)
+    RegisterFloatButton("Farm Lửa", UDim2.new(0.823, 0, 0.122, 0), function() return teleFarmOn end, function() setTeleFarm(not teleFarmOn) end)
     AddToggle(FarmPage, "Tele Farm Nén", -1, setTeleFarmNen)
     RegisterFloatButton("Farm Nén", UDim2.new(0.829, 0, 0.252, 0), function() return teleFarmNenOn end, function() setTeleFarmNen(not teleFarmNenOn) end)
 end
@@ -2650,7 +2650,7 @@ do
     local chestButton = Create("TextButton", {
         Name = "HAVRIX_Chest",
         Size = UDim2.new(0, 120, 0, 40),
-        Position = UDim2.new(0.588, 0, 0.124, 0),
+        Position = UDim2.new(0.645, 0, 0.122, 0),
         BackgroundColor3 = Dark,
         Text = "Hiện Rương",
         TextColor3 = BrightPurple,
@@ -2713,7 +2713,7 @@ do
     end
 
     AddToggle(FarmPage, "Tele Mở Rương", 1, setTeleChest)
-    RegisterFloatButton("Tele Mở Rương", UDim2.new(0.703, 0, 0.004, 0), function() return teleChestOn end, function() setTeleChest(not teleChestOn) end)
+    RegisterFloatButton("Tele Mở Rương", UDim2.new(0.702, 0, 0.003, 0), function() return teleChestOn end, function() setTeleChest(not teleChestOn) end)
 
     local function openChestRemote(chest)
         local prompt = chest:FindFirstChild("OpenCrate", true)
@@ -2855,7 +2855,7 @@ do
     Stroke(seaShellButton, BorderColor, 1.2, 0.22)
 
     seaShellButton.MouseButton1Click:Connect(seaShellRun)
-    RegisterFloatButton("Seashell Click", UDim2.new(0.006, 0, 0.406, -50), function() return false end, seaShellRun, true)
+    RegisterFloatButton("Seashell Click", UDim2.new(0.004, 0, 0.282, 0), function() return false end, seaShellRun, true)
 end
 
 -- Tab Farm: Auto Ăn, Auto Kho Quả - Thịt
@@ -3142,7 +3142,7 @@ do
 
     AddToggle(MainPage, "Auto Bắn", 6, setAutoShoot, true)
     AddToggle(MainPage, "Cầm Lên Tay All Súng", 7, setAutoGun)
-    RegisterFloatButton("Cầm Lên Tay All Súng", UDim2.new(0.829, -124, 0.252, 0), function() return autoGunOn end, function() setAutoGun(not autoGunOn) end)
+    RegisterFloatButton("Cầm Lên Tay All Súng", UDim2.new(0.004, 0, 0.165, 0), function() return autoGunOn end, function() setAutoGun(not autoGunOn) end)
 end
 
 -- Tab Main: Auto Chèo
@@ -3194,7 +3194,7 @@ local Footer = Create("TextLabel", {
 local Floating = Create("TextButton", {
     Name = "HAVRIX_Floating",
     Size = UDim2.new(0, 48, 0, 48),
-    Position = UDim2.new(0.005, 0, 0.187, 0),
+    Position = UDim2.new(0.241, 0, 0.009, 0),
     BackgroundColor3 = Dark,
     Text = "♛\nH",
     TextColor3 = BrightPurple,
