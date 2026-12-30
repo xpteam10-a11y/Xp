@@ -2989,6 +2989,51 @@ do
     AddToggle(FarmPage, "Auto Kho Quả - Thịt", 5, setKhoQua)
 end
 
+-- Tab Farm: Auto Fish
+do
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+    local FISH_CAST_DISTANCE = 15
+    local FISH_CAST_DELAY = 5
+
+    local autoFishOn = false
+    local autoFishRunning = false
+
+    local function autoFishGetCastPoint()
+        local c = Player.Character
+        local hrp = c and c:FindFirstChild("HumanoidRootPart")
+        if not hrp then return nil end
+        return hrp.Position + hrp.CFrame.LookVector * FISH_CAST_DISTANCE
+    end
+
+    local function autoFishGetCastRemote()
+        local folder = ReplicatedStorage:FindFirstChild("FishingRodEvents")
+        return folder and folder:FindFirstChild("CastRod")
+    end
+
+    local function setAutoFish(state)
+        autoFishOn = (state == true)
+        if autoFishOn and not autoFishRunning then
+            autoFishRunning = true
+            task.spawn(function()
+                while autoFishOn and ScreenGui.Parent do
+                    pcall(function()
+                        local castPoint = autoFishGetCastPoint()
+                        local castRemote = autoFishGetCastRemote()
+                        if castPoint and castRemote then
+                            castRemote:FireServer(castPoint)
+                        end
+                    end)
+                    task.wait(FISH_CAST_DELAY)
+                end
+                autoFishRunning = false
+            end)
+        end
+    end
+
+    AddToggle(FarmPage, "Auto Fish", 6, setAutoFish)
+end
+
 -- Tab Main: Auto Bắn, Cầm Lên Tay All Súng
 do
     local Workspace = game:GetService("Workspace")
