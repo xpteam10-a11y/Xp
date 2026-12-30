@@ -3046,7 +3046,7 @@ do
     local BRING_NAME = "medkit"
     local BRING_TOOL_NAME = "Medkit"
     local BRING_TOOL_CLASS = "Tool"
-    local BRING_DELAY = 0.3
+    local BRING_DELAY = 1
 
     local function hrpOfMe()
         local c = LocalPlayer.Character
