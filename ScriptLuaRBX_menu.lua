@@ -1,7 +1,12 @@
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
 
+local player = Players.LocalPlayer
 local guiParent = (gethui and gethui()) or CoreGui
 
 local oldGui = guiParent:FindFirstChild("SimpleToggleMenu")
@@ -198,44 +203,545 @@ local function createInput(name, default, callback)
 	return box
 end
 
+local WalkSpeedValue = 16
+local JumpPowerValue = 50
+local FlySpeedValue = 50
+local KillAuraRange = 50
+local ItemDelay = 1.5
+local CrateDelay = 2
+local GiftDelay = 3
+
+local AutoItemFarm = false
+local AutoCrateFarm = false
+local AutoGiftFarm = false
+local AutoKillSharks = false
+
+local ItemESP = false
+local CrateESP = false
+local GiftESP = false
+local RaftESP = false
+local SharkESP = false
+
+local Godmode = false
+local KillAura = false
+local InfJump = false
+local NoSharkDamage = false
+local InfResources = false
+local flying = false
+local noclipping = false
+local clipConn
+local espConn
+
+local function getCharacter()
+	return player.Character or player.CharacterAdded:Wait()
+end
+
+local function getHRP()
+	local char = player.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+local function teleportToInstance(inst)
+	if not inst or not inst.Parent then return end
+	local character = getCharacter()
+	local offset = CFrame.new(0, 5, 0)
+	if inst:IsA("Model") then
+		character:PivotTo(inst:GetPivot() * offset)
+	elseif inst:IsA("BasePart") then
+		character:PivotTo(inst.CFrame * offset)
+	end
+end
+
+local function getRaft()
+	return workspace:FindFirstChild("_Raft")
+end
+
+local function teleportToRaft()
+	local raft = getRaft()
+	if raft then
+		teleportToInstance(raft)
+	end
+end
+
+local function getCarryables()
+	local list = {}
+	local folder = workspace:FindFirstChild("_Carryables")
+	if folder then
+		for _, m in ipairs(folder:GetChildren()) do
+			if m:IsA("Model") then
+				table.insert(list, m)
+			end
+		end
+	end
+	return list
+end
+
+local function getCrates()
+	local list = {}
+	local folder = workspace:FindFirstChild("_Crates")
+	if folder then
+		for _, inst in ipairs(folder:GetChildren()) do
+			if inst:IsA("Model") or inst:IsA("BasePart") then
+				table.insert(list, inst)
+			end
+		end
+	end
+	return list
+end
+
+local function getGifts()
+	local list = {}
+	local debris = workspace:FindFirstChild("_Debris")
+	local islands = debris and debris:FindFirstChild("Islands")
+	if islands then
+		for _, gift in ipairs(islands:GetDescendants()) do
+			if gift:IsA("Model") and gift.Name:match("^Gift") then
+				table.insert(list, gift)
+			end
+		end
+	end
+	return list
+end
+
+local function getSharks()
+	local list = {}
+	local folder = workspace:FindFirstChild("_Sharks")
+	if folder then
+		for _, s in ipairs(folder:GetChildren()) do
+			if s:IsA("Model") then
+				table.insert(list, s)
+			end
+		end
+	end
+	return list
+end
+
+local function getPivotPos(inst)
+	if inst:IsA("BasePart") then
+		return inst.Position
+	end
+	return inst:GetPivot().Position
+end
+
+local function findClosest(list)
+	local hrp = getHRP()
+	if not hrp then return nil end
+	local closest, minDist = nil, math.huge
+	for _, inst in ipairs(list) do
+		if inst.Parent then
+			local dist = (hrp.Position - getPivotPos(inst)).Magnitude
+			if dist < minDist then
+				minDist = dist
+				closest = inst
+			end
+		end
+	end
+	return closest
+end
+
+local function getClosestCarryable()
+	return findClosest(getCarryables())
+end
+
+local function getClosestCrate()
+	return findClosest(getCrates())
+end
+
+local function getClosestGift()
+	return findClosest(getGifts())
+end
+
+local function getClosestShark()
+	return findClosest(getSharks())
+end
+
+local espfolder = Instance.new("Folder")
+espfolder.Name = "LuaRBX_ESP"
+espfolder.Parent = CoreGui
+
+local ITEM_COLOR = Color3.fromRGB(0, 255, 0)
+local CRATE_COLOR = Color3.fromRGB(0, 162, 255)
+local GIFT_COLOR = Color3.fromRGB(163, 53, 238)
+local RAFT_COLOR = Color3.fromRGB(255, 255, 0)
+local SHARK_COLOR = Color3.fromRGB(255, 0, 0)
+
+local function getESPPart(inst)
+	if inst:IsA("BasePart") then
+		return inst
+	end
+	return inst.PrimaryPart or inst:FindFirstChildOfClass("BasePart")
+end
+
+local function addESP(name, part, color)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = name
+	bb.Adornee = part
+	bb.Parent = espfolder
+	bb.Size = UDim2.new(0, 200, 0, 50)
+	bb.StudsOffset = Vector3.new(0, 3, 0)
+	bb.AlwaysOnTop = true
+	local tl = Instance.new("TextLabel", bb)
+	tl.Name = "TextLabel"
+	tl.BackgroundTransparency = 1
+	tl.Size = UDim2.new(1, 0, 1, 0)
+	tl.TextScaled = true
+	tl.Font = Enum.Font.SourceSansBold
+	tl.TextColor3 = color
+	tl.TextStrokeTransparency = 0
+	tl.TextStrokeColor3 = Color3.new(0, 0, 0)
+	tl.Text = name .. "\n-- m"
+end
+
+local function addESPList(list, color, nameFn)
+	for i, inst in ipairs(list) do
+		local part = getESPPart(inst)
+		if part and inst.Parent then
+			addESP(nameFn(inst, i), part, color)
+		end
+	end
+end
+
+local function refreshESP()
+	for _, child in ipairs(espfolder:GetChildren()) do
+		child:Destroy()
+	end
+
+	if ItemESP then
+		addESPList(getCarryables(), ITEM_COLOR, function(inst)
+			return inst.Name
+		end)
+	end
+
+	if CrateESP then
+		addESPList(getCrates(), CRATE_COLOR, function(inst, i)
+			return inst.Name .. " #" .. i
+		end)
+	end
+
+	if GiftESP then
+		addESPList(getGifts(), GIFT_COLOR, function(inst)
+			return "Gift " .. inst.Name
+		end)
+	end
+
+	if RaftESP then
+		local raft = getRaft()
+		if raft then
+			addESPList({raft}, RAFT_COLOR, function()
+				return "Raft"
+			end)
+		end
+	end
+
+	if SharkESP then
+		addESPList(getSharks(), SHARK_COLOR, function(inst, i)
+			return "Shark #" .. i
+		end)
+	end
+end
+
+local function startESPUpdate()
+	if espConn then espConn:Disconnect() end
+	espConn = RunService.Heartbeat:Connect(function()
+		local hrp = getHRP()
+		if not hrp then return end
+		for i = #espfolder:GetChildren(), 1, -1 do
+			local bb = espfolder:GetChildren()[i]
+			if bb:IsA("BillboardGui") then
+				if bb.Adornee and bb.Adornee.Parent then
+					local tl = bb:FindFirstChild("TextLabel")
+					if tl then
+						local dist = (hrp.Position - bb.Adornee.Position).Magnitude
+						tl.Text = bb.Name .. "\n" .. math.floor(dist) .. " m"
+					end
+				else
+					bb:Destroy()
+				end
+			end
+		end
+	end)
+end
+
+startESPUpdate()
+
+local function updatePlayerStats()
+	local char = player.Character
+	if char then
+		local hum = char:FindFirstChild("Humanoid")
+		if hum then
+			hum.WalkSpeed = WalkSpeedValue
+			hum.JumpPower = JumpPowerValue
+		end
+	end
+end
+
+player.CharacterAdded:Connect(updatePlayerStats)
+if player.Character then
+	updatePlayerStats()
+end
+
+local function toggleFly(state)
+	flying = state
+	if state then
+		local char = getCharacter()
+		local hrp = char:WaitForChild("HumanoidRootPart")
+		local bg = Instance.new("BodyGyro")
+		bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+		bg.P = 9e4
+		bg.Parent = hrp
+		local bv = Instance.new("BodyVelocity")
+		bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+		bv.P = 9e4
+		bv.Parent = hrp
+		repeat
+			task.wait()
+			if not flying then break end
+			local vel = Vector3.new(0, 0, 0)
+			local dir = workspace.CurrentCamera.CFrame
+			if UserInputService:IsKeyDown(Enum.KeyCode.W) then vel = vel + (dir.LookVector) end
+			if UserInputService:IsKeyDown(Enum.KeyCode.S) then vel = vel - (dir.LookVector) end
+			if UserInputService:IsKeyDown(Enum.KeyCode.A) then vel = vel - (dir.RightVector) end
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) then vel = vel + (dir.RightVector) end
+			if UserInputService:IsKeyDown(Enum.KeyCode.Space) then vel = vel + (Vector3.new(0, 1, 0)) end
+			if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then vel = vel - (Vector3.new(0, 1, 0)) end
+			bv.Velocity = vel * FlySpeedValue
+			bg.CFrame = dir
+		until not flying or not hrp.Parent
+		if bg then bg:Destroy() end
+		if bv then bv:Destroy() end
+	end
+end
+
+local function toggleNoclip(state)
+	noclipping = state
+	if clipConn then clipConn:Disconnect() end
+	if state then
+		clipConn = RunService.Stepped:Connect(function()
+			local char = player.Character
+			if char then
+				for _, part in ipairs(char:GetDescendants()) do
+					if part:IsA("BasePart") and part.CanCollide then
+						part.CanCollide = false
+					end
+				end
+			end
+		end)
+	end
+end
+
+UserInputService.JumpRequest:Connect(function()
+	if InfJump then
+		local char = player.Character
+		local hum = char and char:FindFirstChild("Humanoid")
+		if hum then
+			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+	end
+end)
+
+local function killAllSharks()
+	for _, shark in ipairs(getSharks()) do
+		local hum = shark:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.Health = 0
+		end
+	end
+end
+
+local function setFullbright(state)
+	if state then
+		Lighting.Brightness = 1
+		Lighting.ClockTime = 12
+		Lighting.FogEnd = 100000
+		Lighting.GlobalShadows = false
+	else
+		Lighting.Brightness = 2
+		Lighting.ClockTime = 0
+		Lighting.FogEnd = 100
+		Lighting.GlobalShadows = true
+	end
+end
+
+local function serverHop()
+	local servers = HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"))
+	local serverId = servers.data[math.random(1, #servers.data)].id
+	TeleportService:TeleportToPlaceInstance(game.PlaceId, serverId)
+end
+
 createSection("Main")
-createButton("Teleport To Raft", noop)
-createButton("Teleport To Closest Item", noop)
-createButton("Teleport To Closest Crate", noop)
-createButton("Teleport To Closest Gift", noop)
-createButton("Teleport To Closest Shark", noop)
+createButton("Teleport To Raft", teleportToRaft)
+createButton("Teleport To Closest Item", function()
+	teleportToInstance(getClosestCarryable())
+end)
+createButton("Teleport To Closest Crate", function()
+	teleportToInstance(getClosestCrate())
+end)
+createButton("Teleport To Closest Gift", function()
+	teleportToInstance(getClosestGift())
+end)
+createButton("Teleport To Closest Shark", function()
+	teleportToInstance(getClosestShark())
+end)
+
 createSection("Auto Farm")
-createToggle("Auto Farm Items", false, noop)
-createInput("Item Delay", 1.5, noop)
-createToggle("Auto Farm Crates", false, noop)
-createInput("Crate Delay", 2, noop)
-createToggle("Auto Farm Gifts", false, noop)
-createInput("Gift Delay", 3, noop)
-createToggle("Auto Kill Sharks", false, noop)
-createButton("Refresh Lists & ESP", noop)
+createToggle("Auto Farm Items", false, function(v)
+	AutoItemFarm = v
+end)
+createInput("Item Delay", 1.5, function(v)
+	ItemDelay = v
+end)
+createToggle("Auto Farm Crates", false, function(v)
+	AutoCrateFarm = v
+end)
+createInput("Crate Delay", 2, function(v)
+	CrateDelay = v
+end)
+createToggle("Auto Farm Gifts", false, function(v)
+	AutoGiftFarm = v
+end)
+createInput("Gift Delay", 3, function(v)
+	GiftDelay = v
+end)
+createToggle("Auto Kill Sharks", false, function(v)
+	AutoKillSharks = v
+end)
+createButton("Refresh Lists & ESP", refreshESP)
+
 createSection("ESP")
-createToggle("Item ESP", false, noop)
-createToggle("Crate ESP", false, noop)
-createToggle("Gift ESP", false, noop)
-createToggle("Raft ESP", false, noop)
-createToggle("Shark ESP", false, noop)
+createToggle("Item ESP", false, function(v)
+	ItemESP = v
+	refreshESP()
+end)
+createToggle("Crate ESP", false, function(v)
+	CrateESP = v
+	refreshESP()
+end)
+createToggle("Gift ESP", false, function(v)
+	GiftESP = v
+	refreshESP()
+end)
+createToggle("Raft ESP", false, function(v)
+	RaftESP = v
+	refreshESP()
+end)
+createToggle("Shark ESP", false, function(v)
+	SharkESP = v
+	refreshESP()
+end)
+
 createSection("Player")
-createInput("Walk Speed", 16, noop)
-createInput("Jump Power", 50, noop)
-createInput("Fly Speed", 50, noop)
-createInput("Kill Aura Range", 50, noop)
-createToggle("Fly", false, noop)
-createToggle("Noclip", false, noop)
-createToggle("Infinite Jump", false, noop)
-createToggle("Godmode", false, noop)
-createToggle("No Shark Damage", false, noop)
-createToggle("Kill Aura", false, noop)
-createToggle("Infinite Resources", false, noop)
-createButton("Kill All Sharks", noop)
+createInput("Walk Speed", 16, function(v)
+	WalkSpeedValue = v
+	updatePlayerStats()
+end)
+createInput("Jump Power", 50, function(v)
+	JumpPowerValue = v
+	updatePlayerStats()
+end)
+createInput("Fly Speed", 50, function(v)
+	FlySpeedValue = v
+end)
+createInput("Kill Aura Range", 50, function(v)
+	KillAuraRange = v
+end)
+createToggle("Fly", false, toggleFly)
+createToggle("Noclip", false, toggleNoclip)
+createToggle("Infinite Jump", false, function(v)
+	InfJump = v
+end)
+createToggle("Godmode", false, function(v)
+	Godmode = v
+end)
+createToggle("No Shark Damage", false, function(v)
+	NoSharkDamage = v
+end)
+createToggle("Kill Aura", false, function(v)
+	KillAura = v
+end)
+createToggle("Infinite Resources", false, function(v)
+	InfResources = v
+end)
+createButton("Kill All Sharks", killAllSharks)
+
 createSection("Misc")
-createButton("Rejoin Server", noop)
-createButton("Server Hop", noop)
-createToggle("Fullbright", false, noop)
+createButton("Rejoin Server", function()
+	TeleportService:Teleport(game.PlaceId, player)
+end)
+createButton("Server Hop", serverHop)
+createToggle("Fullbright", false, setFullbright)
+
+spawn(function()
+	while task.wait(0.1) do
+		if Godmode then
+			local char = player.Character
+			local hum = char and char:FindFirstChild("Humanoid")
+			if hum then
+				hum.Health = hum.MaxHealth
+			end
+		end
+		if KillAura then
+			local hrp = getHRP()
+			if hrp then
+				for _, shark in ipairs(getSharks()) do
+					if shark.Parent then
+						local dist = (hrp.Position - getPivotPos(shark)).Magnitude
+						if dist <= KillAuraRange then
+							local hum = shark:FindFirstChild("Humanoid")
+							if hum then
+								hum.Health = 0
+							end
+						end
+					end
+				end
+			end
+		end
+		if AutoKillSharks then
+			killAllSharks()
+		end
+	end
+end)
+
+spawn(function()
+	while true do
+		task.wait(ItemDelay)
+		if AutoItemFarm then
+			local target = getClosestCarryable()
+			if target then
+				teleportToInstance(target)
+				task.wait(0.5)
+				teleportToRaft()
+			end
+		end
+	end
+end)
+
+spawn(function()
+	while true do
+		task.wait(CrateDelay)
+		if AutoCrateFarm then
+			local target = getClosestCrate()
+			if target then
+				teleportToInstance(target)
+				task.wait(0.5)
+				teleportToRaft()
+			end
+		end
+	end
+end)
+
+spawn(function()
+	while true do
+		task.wait(GiftDelay)
+		if AutoGiftFarm then
+			local target = getClosestGift()
+			if target then
+				teleportToInstance(target)
+				task.wait(0.5)
+				teleportToRaft()
+			end
+		end
+	end
+end)
 
 minimizeBtn.MouseButton1Click:Connect(function()
 	isMinimized = not isMinimized
