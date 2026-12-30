@@ -2483,8 +2483,8 @@ do
         end
     end
 
-    AddToggle(FarmPage, "Tele Farm Lửa", 6, setTeleFarm)
-    AddToggle(FarmPage, "Tele Farm Nén", 7, setTeleFarmNen)
+    AddToggle(FarmPage, "Tele Farm Lửa", -2, setTeleFarm)
+    AddToggle(FarmPage, "Tele Farm Nén", -1, setTeleFarmNen)
 end
 
 -- Tab Farm: Tele Mở Rương, Auto Mở Rương
