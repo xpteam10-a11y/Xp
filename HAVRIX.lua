@@ -2649,7 +2649,7 @@ do
     local chestButton = Create("TextButton", {
         Name = "HAVRIX_Chest",
         Size = UDim2.new(0, 120, 0, 40),
-        Position = UDim2.new(0, 16, 0.5, 34),
+        Position = UDim2.new(0.588, 0, 0.124, 0),
         BackgroundColor3 = Dark,
         Text = "Hiện Rương",
         TextColor3 = BrightPurple,
