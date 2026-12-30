@@ -202,10 +202,11 @@ local FLOAT_WAVE_LENGTH = 0.4
 local FLOAT_WAVE_SPEED = 0.7
 local FLOAT_POINTS = 16
 
-local function RegisterFloatButton(label, position, getOn, onClick)
+local function RegisterFloatButton(label, position, getOn, onClick, oneShot)
     local btn = Create("TextButton", {
         Size = UDim2.fromOffset(116, 40),
         Position = position,
+        TextWrapped = true,
         BackgroundColor3 = Card,
         Text = label,
         TextColor3 = Gray,
@@ -220,7 +221,7 @@ local function RegisterFloatButton(label, position, getOn, onClick)
     table.insert(FloatButtonGradients, Create("UIGradient", {}, outline))
 
     local function refresh(on)
-        btn.Text = label .. "\n" .. (on and "[ ON ]" or "[ OFF ]")
+        btn.Text = oneShot and label or (label .. "\n" .. (on and "[ ON ]" or "[ OFF ]"))
         btn.BackgroundColor3 = on and Purple or Card
         btn.TextColor3 = on and White or Gray
     end
@@ -2854,6 +2855,7 @@ do
     Stroke(seaShellButton, BorderColor, 1.2, 0.22)
 
     seaShellButton.MouseButton1Click:Connect(seaShellRun)
+    RegisterFloatButton("Seashell Click", UDim2.new(0.006, 0, 0.406, -50), function() return false end, seaShellRun, true)
 end
 
 -- Tab Farm: Auto Ăn, Auto Kho Quả - Thịt
@@ -3140,6 +3142,40 @@ do
 
     AddToggle(MainPage, "Auto Bắn", 6, setAutoShoot, true)
     AddToggle(MainPage, "Cầm Lên Tay All Súng", 7, setAutoGun)
+    RegisterFloatButton("Cầm Lên Tay All Súng", UDim2.new(0.829, -124, 0.252, 0), function() return autoGunOn end, function() setAutoGun(not autoGunOn) end)
+end
+
+-- Tab Main: Auto Chèo
+do
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+    local autoRowOn = false
+    local autoRowSession = 0
+
+    local function autoRowStep()
+        local character = Player.Character
+        local oar = character and character:FindFirstChild("Oar")
+        if oar then
+            ReplicatedStorage.Events.Gameplay.RowBoat:FireServer()
+            oar.RemoteEvent:FireServer()
+        end
+    end
+
+    local function setAutoRow(state)
+        autoRowOn = state == true
+        autoRowSession += 1
+        if autoRowOn then
+            local session = autoRowSession
+            task.spawn(function()
+                while autoRowOn and session == autoRowSession and ScreenGui.Parent do
+                    pcall(autoRowStep)
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+
+    AddToggle(MainPage, "Auto Chèo", 8, setAutoRow, true)
 end
 
 -- Footer
