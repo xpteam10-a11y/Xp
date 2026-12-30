@@ -3074,6 +3074,12 @@ do
     end
 
     local function findWorkspaceMedKit()
+        local raft = Workspace:FindFirstChild("_Raft")
+        local welded = raft and raft:FindFirstChild("WeldedCarryables")
+        local direct = welded and welded:FindFirstChild("Medkit")
+        if direct then
+            return direct
+        end
         for _, obj in ipairs(Workspace:GetDescendants()) do
             if (obj:IsA("Model") or obj:IsA("BasePart")) and string.lower(obj.Name) == BRING_NAME then
                 return obj
@@ -3084,14 +3090,14 @@ do
     local bringRunning = false
 
     local function teleBringDo(origin)
-        local tool = getNil(BRING_TOOL_NAME, BRING_TOOL_CLASS)
+        local medkit = findWorkspaceMedKit()
+        local tool = medkit or getNil(BRING_TOOL_NAME, BRING_TOOL_CLASS)
         if not tool then
-            warn("[HAVRIX] Không tìm thấy MedKit trong nil instances")
+            warn("[HAVRIX] Không tìm thấy MedKit")
             return
         end
 
-        local medkit = findWorkspaceMedKit()
-        local target = medkit or tool
+        local target = tool
         local cf = getCFrameOf(target) or getCFrameOf(target:FindFirstChildWhichIsA("BasePart", true))
         if not cf then
             warn("[HAVRIX] Không xác định được vị trí MedKit")
