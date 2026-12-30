@@ -877,6 +877,128 @@ do
     setTeleKillVisual = AddToggle(KillPage, "Tele Kill", 2, setTeleKill)
 end
 
+-- Tab Kill: Kill Ziczac
+do
+    local Workspace = game:GetService("Workspace")
+    local LocalPlayer = Player
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function zicIsAlive(mob)
+        if not (mob and mob.Parent) then return false end
+        local hum = mob:FindFirstChildOfClass("Humanoid")
+        return hum ~= nil and hum.Health > 0
+    end
+
+    local ZIC_RANGE = 300
+    local ZIC_OFFSET = 40
+    local ZIC_WAIT = 1
+    local ZIC_ANGLE_STEPS = 16
+    local zicOn = false
+    local zicSession = 0
+    local setZicVisual
+
+    local function zicNpcsFolder()
+        local debris = Workspace:FindFirstChild("_Debris")
+        return debris and debris:FindFirstChild("NPCs")
+    end
+
+    local function zicRoot(mob)
+        return mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart or mob:FindFirstChildWhichIsA("BasePart")
+    end
+
+    local function zicNearest(originPos)
+        local npcs = zicNpcsFolder()
+        if not npcs then return nil end
+        local best, bestDist = nil, math.huge
+        for _, mob in ipairs(npcs:GetDescendants()) do
+            if mob:IsA("Model") and zicIsAlive(mob) then
+                local root = zicRoot(mob)
+                if root then
+                    local d = (root.Position - originPos).Magnitude
+                    if d <= ZIC_RANGE and d < bestDist then
+                        best, bestDist = mob, d
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    local function zicFindSpot(root)
+        local npcs = zicNpcsFolder()
+        local char = LocalPlayer.Character
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = { char, npcs }
+
+        local base = root.Position + Vector3.new(0, 3, 0)
+        local startAngle = math.random() * math.pi * 2
+        for i = 0, ZIC_ANGLE_STEPS - 1 do
+            local a = startAngle + (math.pi * 2 / ZIC_ANGLE_STEPS) * i
+            local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+            local spot = root.Position + dir * ZIC_OFFSET + Vector3.new(0, 3, 0)
+            local hit = Workspace:Raycast(base, spot - base, params)
+            if not hit then
+                return spot
+            end
+        end
+        return nil
+    end
+
+    local function setZic(state)
+        zicOn = state == true
+        setZicVisual(zicOn)
+        if zicOn then
+            zicSession += 1
+            local session = zicSession
+            task.spawn(function()
+                while zicOn and session == zicSession and ScreenGui.Parent do
+                    local hrp = hrpOfMe()
+                    local target = hrp and zicNearest(hrp.Position)
+                    if not target then
+                        task.wait(0.2)
+                    else
+                        local root = zicRoot(target)
+                        local me = hrpOfMe()
+                        if root and me then
+                            pcall(function()
+                                me.CFrame = root.CFrame + Vector3.new(0, 3, 0)
+                            end)
+                        end
+
+                        task.wait(ZIC_WAIT)
+
+                        if not (zicOn and session == zicSession) then break end
+
+                        if root and root.Parent and zicIsAlive(target) then
+                            local spot = zicFindSpot(root)
+                            local me2 = hrpOfMe()
+                            if spot and me2 then
+                                pcall(function()
+                                    me2.CFrame = CFrame.lookAt(spot, root.Position + Vector3.new(0, 3, 0))
+                                end)
+                            end
+                        end
+
+                        task.wait(0.1)
+                    end
+                end
+
+                if session == zicSession then
+                    zicOn = false
+                    setZicVisual(false)
+                end
+            end)
+        end
+    end
+
+    setZicVisual = AddToggle(KillPage, "Kill Ziczac", 9, setZic)
+end
+
 -- Tab Esp: Esp Line, Esp Box, Esp Name, Esp Distance, Esp Xương, Esp Health, Esp Quantity, Esp Ray, Esp Hologram
 do
     local Workspace = game:GetService("Workspace")
