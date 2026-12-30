@@ -193,6 +193,77 @@ local function MakeDraggable(handle, target, onClickCallback)
     end)
 end
 
+-- Nút nổi: viền neon tím-trắng đuổi nhau dạng sóng, hiện ngay khi khởi tạo menu
+local FloatButtonGradients = {}
+local floatEntries = {}
+local floatWaveConn = nil
+local floatPhase = 0
+local FLOAT_WAVE_LENGTH = 0.4
+local FLOAT_WAVE_SPEED = 0.7
+local FLOAT_POINTS = 16
+
+local function RegisterFloatButton(label, position, getOn, onClick)
+    local btn = Create("TextButton", {
+        Size = UDim2.fromOffset(116, 40),
+        Position = position,
+        BackgroundColor3 = Card,
+        Text = label,
+        TextColor3 = Gray,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        ZIndex = 20
+    }, ScreenGui)
+    Corner(btn, 10)
+    Stroke(btn, BrightPurple, 4, 0.55)
+    local outline = Stroke(btn, White, 1.6, 0.05)
+    table.insert(FloatButtonGradients, Create("UIGradient", {}, outline))
+
+    local function refresh(on)
+        btn.Text = label .. "\n" .. (on and "[ ON ]" or "[ OFF ]")
+        btn.BackgroundColor3 = on and Purple or Card
+        btn.TextColor3 = on and White or Gray
+    end
+
+    local entry = { getOn = getOn, refresh = refresh, shownOn = getOn() == true }
+    table.insert(floatEntries, entry)
+    refresh(entry.shownOn)
+
+    MakeDraggable(btn, btn, function()
+        onClick()
+    end)
+
+    if not floatWaveConn then
+        floatWaveConn = game:GetService("RunService").RenderStepped:Connect(function(dt)
+            if not ScreenGui.Parent then
+                floatWaveConn:Disconnect()
+                floatWaveConn = nil
+                return
+            end
+            floatPhase = (floatPhase + dt * FLOAT_WAVE_SPEED) % 1
+            local keypoints = table.create(FLOAT_POINTS)
+            for i = 1, FLOAT_POINTS do
+                local x = (i - 1) / (FLOAT_POINTS - 1)
+                local alpha = 0.5 - 0.5 * math.cos((x / FLOAT_WAVE_LENGTH - floatPhase) * math.pi * 2)
+                keypoints[i] = ColorSequenceKeypoint.new(x, BrightPurple:Lerp(White, alpha))
+            end
+            local sequence = ColorSequence.new(keypoints)
+            for _, grad in ipairs(FloatButtonGradients) do
+                grad.Color = sequence
+            end
+            for _, e in ipairs(floatEntries) do
+                local on = e.getOn() == true
+                if on ~= e.shownOn then
+                    e.shownOn = on
+                    e.refresh(on)
+                end
+            end
+        end)
+    end
+
+    return btn
+end
+
 -- Header
 local Header = Create("Frame", {
     Name = "Header",
@@ -1692,6 +1763,7 @@ do
     AddSlider(OtherPage, "Tốc độ bay", 16, 300, FLY_SPEED, 2, function(value)
         FLY_SPEED = value
     end)
+    RegisterFloatButton("Fly Air", UDim2.fromOffset(12, 186), function() return flyOn end, function() setFlyNoClip(not flyOn) setFlyVisual(flyOn) end)
 
     -- Speed
     local WALK_SPEED = 50
@@ -2484,7 +2556,9 @@ do
     end
 
     AddToggle(FarmPage, "Tele Farm Lửa", -2, setTeleFarm)
+    RegisterFloatButton("Farm Lửa", UDim2.fromOffset(12, 90), function() return teleFarmOn end, function() setTeleFarm(not teleFarmOn) end)
     AddToggle(FarmPage, "Tele Farm Nén", -1, setTeleFarmNen)
+    RegisterFloatButton("Farm Nén", UDim2.fromOffset(12, 138), function() return teleFarmNenOn end, function() setTeleFarmNen(not teleFarmNenOn) end)
 end
 
 -- Tab Farm: Tele Mở Rương, Auto Mở Rương
@@ -2633,6 +2707,7 @@ do
     end
 
     AddToggle(FarmPage, "Tele Mở Rương", 1, setTeleChest)
+    RegisterFloatButton("Tele Mở Rương", UDim2.fromOffset(12, 234), function() return teleChestOn end, function() setTeleChest(not teleChestOn) end)
 
     local function openChestRemote(chest)
         local prompt = chest:FindFirstChild("OpenCrate", true)
