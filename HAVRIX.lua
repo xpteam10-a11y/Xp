@@ -894,9 +894,8 @@ do
     end
 
     local ZIC_RANGE = 300
-    local ZIC_OFFSET = 40
-    local ZIC_WAIT = 1
-    local ZIC_ANGLE_STEPS = 16
+    local ZIC_BEHIND_DIST = 25
+    local ZIC_INTERVAL = 0.55
     local zicOn = false
     local zicSession = 0
     local setZicVisual
@@ -928,25 +927,14 @@ do
         return best
     end
 
-    local function zicFindSpot(root)
-        local npcs = zicNpcsFolder()
-        local char = LocalPlayer.Character
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        params.FilterDescendantsInstances = { char, npcs }
-
-        local base = root.Position + Vector3.new(0, 3, 0)
-        local startAngle = math.random() * math.pi * 2
-        for i = 0, ZIC_ANGLE_STEPS - 1 do
-            local a = startAngle + (math.pi * 2 / ZIC_ANGLE_STEPS) * i
-            local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-            local spot = root.Position + dir * ZIC_OFFSET + Vector3.new(0, 3, 0)
-            local hit = Workspace:Raycast(base, spot - base, params)
-            if not hit then
-                return spot
-            end
-        end
-        return nil
+    local function zicTeleBehind(target)
+        local root = zicRoot(target)
+        local me = hrpOfMe()
+        if not (root and me and root.Parent) then return end
+        local behind = root.Position - root.CFrame.LookVector * ZIC_BEHIND_DIST
+        pcall(function()
+            me.CFrame = CFrame.lookAt(behind, root.Position)
+        end)
     end
 
     local function setZic(state)
@@ -962,29 +950,10 @@ do
                     if not target then
                         task.wait(0.2)
                     else
-                        local root = zicRoot(target)
-                        local me = hrpOfMe()
-                        if root and me then
-                            pcall(function()
-                                me.CFrame = root.CFrame + Vector3.new(0, 3, 0)
-                            end)
+                        while zicOn and session == zicSession and zicIsAlive(target) and hrpOfMe() do
+                            zicTeleBehind(target)
+                            task.wait(ZIC_INTERVAL)
                         end
-
-                        task.wait(ZIC_WAIT)
-
-                        if not (zicOn and session == zicSession) then break end
-
-                        if root and root.Parent and zicIsAlive(target) then
-                            local spot = zicFindSpot(root)
-                            local me2 = hrpOfMe()
-                            if spot and me2 then
-                                pcall(function()
-                                    me2.CFrame = CFrame.lookAt(spot, root.Position + Vector3.new(0, 3, 0))
-                                end)
-                            end
-                        end
-
-                        task.wait(0.1)
                     end
                 end
 
