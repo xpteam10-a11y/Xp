@@ -74,8 +74,8 @@ local function Tween(object, properties, duration, easingStyle, easingDirection)
     return animation
 end
 
--- Layout constants (300 x 160)
-local BASE_WIDTH, BASE_HEIGHT = 300, 160
+-- Layout constants (300 x 250)
+local BASE_WIDTH, BASE_HEIGHT = 300, 250
 local OUTER_PAD = 6
 local HEADER_HEIGHT = 34
 local FOOTER_HEIGHT = 14
