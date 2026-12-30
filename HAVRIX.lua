@@ -630,7 +630,7 @@ EspTab.MouseButton1Click:Connect(function() SwitchTab("Esp") end)
 SwitchTab("Thông Tin")
 
 -- Tab Kill: Kill Aura, Tele Kill
-local function AddToggle(page, title, order, callback)
+local function AddToggle(page, title, order, callback, startOn)
     local state = false
     local button = Create("TextButton", {
         Size = UDim2.new(1, 0, 0, 32),
@@ -656,6 +656,11 @@ local function AddToggle(page, title, order, callback)
         setVisual(not state)
         callback(state)
     end)
+
+    if startOn then
+        setVisual(true)
+        callback(true)
+    end
 
     return setVisual
 end
@@ -768,7 +773,7 @@ do
         end
     end
 
-    AddToggle(KillPage, "Kill Aura", 1, setKillAura)
+    AddToggle(KillPage, "Kill Aura", 1, setKillAura, true)
 end
 
 do
@@ -1516,15 +1521,15 @@ do
         end
     end
 
-    AddToggle(EspPage, "Esp Line", 1, espSet("Line"))
+    AddToggle(EspPage, "Esp Line", 1, espSet("Line"), true)
     AddToggle(EspPage, "Esp Box", 2, espSet("Box"))
     AddToggle(EspPage, "Esp Name", 3, espSet("Name"))
     AddToggle(EspPage, "Esp Distance", 4, espSet("Distance"))
-    AddToggle(EspPage, "Esp Xương", 5, espSet("Skeleton"))
+    AddToggle(EspPage, "Esp Xương", 5, espSet("Skeleton"), true)
     AddToggle(EspPage, "Esp Health", 6, espSet("Health"))
-    AddToggle(EspPage, "Esp Quantity", 7, espSet("Quantity"))
+    AddToggle(EspPage, "Esp Quantity", 7, espSet("Quantity"), true)
     AddToggle(EspPage, "Esp Ray", 8, espSet("Ray"))
-    AddToggle(EspPage, "Esp Hologram", 9, espSet("Hologram"))
+    AddToggle(EspPage, "Esp Hologram", 9, espSet("Hologram"), true)
 
     ScreenGui.Destroying:Connect(espStopAll)
 end
@@ -1791,7 +1796,7 @@ do
         end
     end
 
-    AddToggle(OtherPage, "Speed", 3, setSpeed)
+    AddToggle(OtherPage, "Speed", 3, setSpeed, true)
     AddSlider(OtherPage, "Tốc độ chạy", 16, 300, WALK_SPEED, 4, function(value)
         WALK_SPEED = value
     end)
@@ -1908,8 +1913,8 @@ do
         end
     end
 
-    AddToggle(OtherPage, "Night Vision", 5, setNightVision)
-    AddToggle(OtherPage, "Fix Lag", 6, setFixLag)
+    AddToggle(OtherPage, "Night Vision", 5, setNightVision, true)
+    AddToggle(OtherPage, "Fix Lag", 6, setFixLag, true)
 
     ScreenGui.Destroying:Connect(function()
         setFlyNoClip(false)
@@ -2978,7 +2983,7 @@ do
         end
     end
 
-    AddToggle(FarmPage, "Auto Ăn", 4, setAutoFruit)
+    AddToggle(FarmPage, "Auto Ăn", 4, setAutoFruit, true)
     AddToggle(FarmPage, "Auto Kho Quả - Thịt", 5, setKhoQua)
 end
 
@@ -3133,7 +3138,7 @@ do
         end
     end
 
-    AddToggle(MainPage, "Auto Bắn", 6, setAutoShoot)
+    AddToggle(MainPage, "Auto Bắn", 6, setAutoShoot, true)
     AddToggle(MainPage, "Cầm Lên Tay All Súng", 7, setAutoGun)
 end
 
