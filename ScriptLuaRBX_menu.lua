@@ -227,6 +227,7 @@ local KillAura = false
 local InfJump = false
 local NoSharkDamage = false
 local InfResources = false
+local GodModeAura = false
 local flying = false
 local noclipping = false
 local clipConn
@@ -658,6 +659,9 @@ end)
 createToggle("Kill Aura", false, function(v)
 	KillAura = v
 end)
+createToggle("God Mode Aura", false, function(v)
+	GodModeAura = v
+end)
 createToggle("Infinite Resources", false, function(v)
 	InfResources = v
 end)
@@ -739,6 +743,29 @@ spawn(function()
 				task.wait(0.5)
 				teleportToRaft()
 			end
+		end
+	end
+end)
+
+spawn(function()
+	while task.wait(0.1) do
+		if GodModeAura then
+			pcall(function()
+				local char = player.Character
+				local tool = char and char:FindFirstChildWhichIsA("Tool")
+				for _, obj in ipairs(workspace:GetDescendants()) do
+					if obj:IsA("Model") and obj ~= char and obj:FindFirstChild("Humanoid") and obj.Humanoid.Health > 0 then
+						local enemyHrp = obj:FindFirstChild("HumanoidRootPart")
+						if enemyHrp then
+							enemyHrp.Size = Vector3.new(150, 150, 150)
+							enemyHrp.CanCollide = false
+							if tool and char:GetPivot().Position and (char:GetPivot().Position - enemyHrp.Position).Magnitude <= 160 then
+								tool:Activate()
+							end
+						end
+					end
+				end
+			end)
 		end
 	end
 end)
