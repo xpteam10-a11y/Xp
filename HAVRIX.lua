@@ -2353,7 +2353,7 @@ do
     end
 
     local TeleFarmCfg = {
-        Range = math.huge,
+        Range = 500,
         Delay = 0.14,
         OffsetY = 3,
     }
@@ -2435,7 +2435,7 @@ do
     end
 
     local TeleFarmNenCfg = {
-        Range = math.huge,
+        Range = 500,
         Delay = 0.14,
     }
     local TELE_FARM_NEN_ITEMS = {
