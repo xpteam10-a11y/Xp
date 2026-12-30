@@ -83,6 +83,8 @@ local ON_COLOR = Color3.fromRGB(46, 160, 67)
 local OFF_COLOR = Color3.fromRGB(170, 45, 45)
 local toggleCount = 0
 
+local function noop() end
+
 local function createToggle(name, default, callback)
 	local state = default
 	toggleCount += 1
@@ -113,15 +115,127 @@ local function createToggle(name, default, callback)
 	return button
 end
 
-local toggles = {
-	{ Name = "Feature 1", Default = false, Callback = function(v) end },
-	{ Name = "Feature 2", Default = false, Callback = function(v) end },
-	{ Name = "Feature 3", Default = false, Callback = function(v) end },
-}
+local function createSection(text)
+	toggleCount += 1
 
-for _, t in ipairs(toggles) do
-	createToggle(t.Name, t.Default, t.Callback)
+	local label = Instance.new("TextLabel")
+	label.Name = "Section_" .. text
+	label.Size = UDim2.new(1, 0, 0, 22)
+	label.BackgroundTransparency = 1
+	label.Text = "— " .. text .. " —"
+	label.TextColor3 = Color3.fromRGB(200, 200, 200)
+	label.TextSize = 14
+	label.Font = Enum.Font.GothamBold
+	label.LayoutOrder = toggleCount
+	label.Parent = content
+	return label
 end
+
+local function createButton(name, callback)
+	toggleCount += 1
+
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Size = UDim2.new(1, 0, 0, 34)
+	button.BorderSizePixel = 0
+	button.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 14
+	button.TextColor3 = Color3.fromRGB(255, 255, 255)
+	button.Text = name
+	button.LayoutOrder = toggleCount
+	button.Parent = content
+	Instance.new("UICorner", button).CornerRadius = UDim.new(0, 6)
+
+	button.MouseButton1Click:Connect(callback)
+	return button
+end
+
+local function createInput(name, default, callback)
+	toggleCount += 1
+
+	local row = Instance.new("Frame")
+	row.Name = name
+	row.Size = UDim2.new(1, 0, 0, 34)
+	row.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+	row.BorderSizePixel = 0
+	row.LayoutOrder = toggleCount
+	row.Parent = content
+	Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0.6, -8, 1, 0)
+	label.Position = UDim2.fromOffset(8, 0)
+	label.BackgroundTransparency = 1
+	label.Text = name
+	label.TextColor3 = Color3.fromRGB(255, 255, 255)
+	label.TextSize = 13
+	label.Font = Enum.Font.GothamBold
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = row
+
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(0.4, -8, 0, 24)
+	box.Position = UDim2.new(0.6, 0, 0.5, -12)
+	box.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	box.BorderSizePixel = 0
+	box.Text = tostring(default)
+	box.TextColor3 = Color3.fromRGB(255, 255, 255)
+	box.TextSize = 13
+	box.Font = Enum.Font.Gotham
+	box.ClearTextOnFocus = false
+	box.Parent = row
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 4)
+
+	box.FocusLost:Connect(function()
+		local value = tonumber(box.Text)
+		if value then
+			callback(value)
+		else
+			box.Text = tostring(default)
+		end
+	end)
+	return box
+end
+
+createSection("Main")
+createButton("Teleport To Raft", noop)
+createButton("Teleport To Closest Item", noop)
+createButton("Teleport To Closest Crate", noop)
+createButton("Teleport To Closest Gift", noop)
+createButton("Teleport To Closest Shark", noop)
+createSection("Auto Farm")
+createToggle("Auto Farm Items", false, noop)
+createInput("Item Delay", 1.5, noop)
+createToggle("Auto Farm Crates", false, noop)
+createInput("Crate Delay", 2, noop)
+createToggle("Auto Farm Gifts", false, noop)
+createInput("Gift Delay", 3, noop)
+createToggle("Auto Kill Sharks", false, noop)
+createButton("Refresh Lists & ESP", noop)
+createSection("ESP")
+createToggle("Item ESP", false, noop)
+createToggle("Crate ESP", false, noop)
+createToggle("Gift ESP", false, noop)
+createToggle("Raft ESP", false, noop)
+createToggle("Shark ESP", false, noop)
+createSection("Player")
+createInput("Walk Speed", 16, noop)
+createInput("Jump Power", 50, noop)
+createInput("Fly Speed", 50, noop)
+createInput("Kill Aura Range", 50, noop)
+createToggle("Fly", false, noop)
+createToggle("Noclip", false, noop)
+createToggle("Infinite Jump", false, noop)
+createToggle("Godmode", false, noop)
+createToggle("No Shark Damage", false, noop)
+createToggle("Kill Aura", false, noop)
+createToggle("Infinite Resources", false, noop)
+createButton("Kill All Sharks", noop)
+createSection("Misc")
+createButton("Rejoin Server", noop)
+createButton("Server Hop", noop)
+createToggle("Fullbright", false, noop)
 
 minimizeBtn.MouseButton1Click:Connect(function()
 	isMinimized = not isMinimized
