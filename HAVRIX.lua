@@ -3223,6 +3223,41 @@ do
     AddToggle(MainPage, "Auto Chèo", 8, setAutoRow, true)
 end
 
+-- Tab Main: Cầm Nhiều Cận Chiến
+do
+    local MELEE_NAMES = { "Spear", "Sword", "Scythe", "Trident", "Cutlass", "Monk Staff", "Mace", "Axe" }
+
+    local meleeOn = false
+    local meleeSession = 0
+
+    local function meleeStep()
+        local character = Player.Character
+        local hum = character and character:FindFirstChildOfClass("Humanoid")
+        local backpack = Player:FindFirstChild("Backpack")
+        if not (hum and hum.Health > 0 and backpack) then return end
+        for _, name in ipairs(MELEE_NAMES) do
+            local tool = backpack:FindFirstChild(name)
+            if tool then tool.Parent = character end
+        end
+    end
+
+    local function setMelee(state)
+        meleeOn = state == true
+        meleeSession += 1
+        if meleeOn then
+            local session = meleeSession
+            task.spawn(function()
+                while meleeOn and session == meleeSession and ScreenGui.Parent do
+                    pcall(meleeStep)
+                    task.wait(0.2)
+                end
+            end)
+        end
+    end
+
+    AddToggle(MainPage, "Cầm Nhiều Cận Chiến", 9, setMelee)
+end
+
 -- Footer
 local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
