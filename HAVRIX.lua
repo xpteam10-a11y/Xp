@@ -581,6 +581,7 @@ local MainTab = AddTab("Main", "◈", 3)
 local FarmTab = AddTab("Farm", "⚡", 4)
 local OtherTab = AddTab("Other", "⚙", 6)
 local EspTab = AddTab("Esp", "◎", 5)
+local TestTab = AddTab("Test", "✦", 7)
 
 local InfoPage = CreatePage("Thông Tin")
 local KillPage = CreatePage("Kill")
@@ -588,6 +589,7 @@ local MainPage = CreatePage("Main")
 local FarmPage = CreatePage("Farm")
 local OtherPage = CreatePage("Other")
 local EspPage = CreatePage("Esp")
+local TestPage = CreatePage("Test")
 
 -- Nội dung Tab Thông Tin
 AddInfoCard(InfoPage, "Script", "HAVRIX UI V1.1", 1)
@@ -627,6 +629,7 @@ MainTab.MouseButton1Click:Connect(function() SwitchTab("Main") end)
 FarmTab.MouseButton1Click:Connect(function() SwitchTab("Farm") end)
 OtherTab.MouseButton1Click:Connect(function() SwitchTab("Other") end)
 EspTab.MouseButton1Click:Connect(function() SwitchTab("Esp") end)
+TestTab.MouseButton1Click:Connect(function() SwitchTab("Test") end)
 
 SwitchTab("Thông Tin")
 
@@ -3032,6 +3035,117 @@ do
     end
 
     AddToggle(FarmPage, "Auto Fish", 6, setAutoFish)
+end
+
+-- Tab Test: Test Pickup
+do
+    local Workspace = game:GetService("Workspace")
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local LocalPlayer = Player
+
+    local TEST_PICK_NAMES = { ["wooden pallete"] = true, ["wooden plank"] = true }
+    local TEST_PICK_RANGE = 200
+    local TEST_PICK_WAIT = 0.5
+    local TEST_DROP_WAIT = 0.3
+
+    local function hrpOfMe()
+        local c = LocalPlayer.Character
+        return c and c:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function getCFrameOf(inst)
+        if not inst then return nil end
+        if inst:IsA("Model") then
+            local ok, cf = pcall(function() return inst:GetPivot() end)
+            if ok then return cf end
+        elseif inst:IsA("BasePart") then
+            return inst.CFrame
+        end
+        return nil
+    end
+
+    local function testPickFindItem(originPos)
+        local carryables = Workspace:FindFirstChild("_Carryables")
+        if not carryables then return nil end
+        local best, bestDist = nil, TEST_PICK_RANGE
+        for _, item in ipairs(carryables:GetChildren()) do
+            if TEST_PICK_NAMES[string.lower(item.Name)] then
+                local cf = getCFrameOf(item)
+                if cf then
+                    local d = (cf.Position - originPos).Magnitude
+                    if d <= bestDist then
+                        best, bestDist = item, d
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    local testPickRunning = false
+
+    local function testPickDo()
+        local hrp = hrpOfMe()
+        if not hrp then return end
+
+        local item = testPickFindItem(hrp.Position)
+        if not item then
+            warn("[HAVRIX] Không tìm thấy Wooden Pallete / Wooden Plank trong 200 studs")
+            return
+        end
+
+        local events = ReplicatedStorage:FindFirstChild("Events")
+        local gameplay = events and events:FindFirstChild("Gameplay")
+        local pick = gameplay and gameplay:FindFirstChild("PickUpCarryable")
+        local drop = gameplay and gameplay:FindFirstChild("DropCarryable")
+        if not (pick and drop) then
+            warn("[HAVRIX] Không tìm thấy PickUpCarryable / DropCarryable")
+            return
+        end
+
+        local args = { item }
+        pcall(function()
+            pick:FireServer(unpack(args))
+        end)
+
+        task.wait(TEST_PICK_WAIT)
+
+        local raft = Workspace:FindFirstChild("_Raft")
+        local raftCF = getCFrameOf(raft)
+        if raftCF then
+            print("[HAVRIX] Toạ độ _Raft:", raftCF.Position)
+        end
+
+        task.wait(TEST_DROP_WAIT)
+
+        pcall(function()
+            drop:FireServer()
+        end)
+    end
+
+    local function testPickRun()
+        if testPickRunning then return end
+        testPickRunning = true
+        task.spawn(function()
+            pcall(testPickDo)
+            testPickRunning = false
+        end)
+    end
+
+    local testPickButton = Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 26),
+        BackgroundColor3 = Card,
+        Text = "Test Pickup",
+        TextColor3 = White,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+        LayoutOrder = 1
+    }, TestPage)
+    Corner(testPickButton, 7)
+    Stroke(testPickButton, BorderColor, 1.2, 0.22)
+
+    testPickButton.MouseButton1Click:Connect(testPickRun)
 end
 
 -- Tab Main: Auto Bắn, Cầm Lên Tay All Súng
