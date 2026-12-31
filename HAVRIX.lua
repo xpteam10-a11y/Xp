@@ -3038,7 +3038,7 @@ end
 do
     local Workspace = game:GetService("Workspace")
 
-    local GUN_NAMES = { "Snowball Launcher", "Crossbow", "Flintlock", "Ghost Blaster", "Bone Rifle", "Rifle", "Blunderbuss", "Shinobi Magic Scroll" }
+    local GUN_NAMES = { "Snowball Launcher", "Crossbow", "Flintlock", "Ghost Blaster", "Bone Rifle", "Rifle", "Blunderbuss", "Sniper Rifle", "Missile Launcher" }
 
     local autoGunOn = false
     local autoGunSession = 0
