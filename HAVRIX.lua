@@ -1,4 +1,3 @@
-
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -281,7 +280,7 @@ local Logo = Create("TextLabel", {
     Size = UDim2.new(1, -124, 0, 20),
     Position = UDim2.new(0, 9, 0, 3),
     BackgroundTransparency = 1,
-    Text = "♛ HAVRIX",
+    Text = "♛ Chụi Crack",
     TextColor3 = White,
     TextSize = 15,
     Font = Enum.Font.GothamBlack,
@@ -574,7 +573,7 @@ local function AddInfoCard(page, title, value, order)
     return valueLabel
 end
 
--- Tabs & Pages (Giữ Thông Tin + Tạo Kill, Main, Farm, Other, Esp)
+-- Tabs & Pages
 local InfoTab = AddTab("Thông Tin", "ⓘ", 1)
 local KillTab = AddTab("Kill", "⚔", 2)
 local MainTab = AddTab("Main", "◈", 3)
@@ -590,7 +589,7 @@ local OtherPage = CreatePage("Other")
 local EspPage = CreatePage("Esp")
 
 -- Nội dung Tab Thông Tin
-AddInfoCard(InfoPage, "Script", "HAVRIX UI V1.1", 1)
+AddInfoCard(InfoPage, "Script", "Chụi Crack V1.1", 1)
 local UserLabel = AddInfoCard(
     InfoPage,
     "Tên người dùng",
@@ -744,7 +743,6 @@ do
         local hitCount = 0
         for _, c in ipairs(candidates) do
             if hitCount >= maxHits then break end
-            -- Mob có Humanoid dùng "npc_humanoid", mob còn lại dùng "npc_attribute" (quy tắc tạm, cần kiểm tra)
             local attackKind = c.hum and "npc_humanoid" or "npc_attribute"
             for _, hitRemote in ipairs(remotes) do
                 local counter = killAuraHitCounter
@@ -877,13 +875,12 @@ do
     setTeleKillVisual = AddToggle(KillPage, "Tele Kill", 2, setTeleKill)
 end
 
--- Tab Esp: Esp Line, Esp Box, Esp Name, Esp Distance, Esp Xương, Esp Health, Esp Quantity, Esp Ray, Esp Hologram
+-- Tab Esp
 do
     local Workspace = game:GetService("Workspace")
     local RunService = game:GetService("RunService")
     local LocalPlayer = Player
 
-    -- ESP 2D dùng Frame/TextLabel của Roblox (không cần Drawing API) nên luôn khả dụng
     local HAS_DRAWING = true
 
     local ESP_PURPLE = Color3.fromRGB(191, 64, 255)
@@ -948,7 +945,6 @@ do
         return c and c:FindFirstChild("HumanoidRootPart")
     end
 
-    -- Lớp vẽ 2D bằng Frame/TextLabel, giữ API giống Drawing (Visible, From, To, Position, Size, Text...)
     local espRoot = nil
     local function getEspRoot()
         if espRoot and espRoot.Parent then
@@ -1067,7 +1063,6 @@ do
         return t
     end
 
-    -- Hai lớp neon: viền đen dày bên dưới, tím neon mảnh bên trên
     local function neonPair(class, thickness, extra)
         local outline, neon = {}, {}
         for k, v in pairs(extra or {}) do
@@ -1224,7 +1219,6 @@ do
             if sp.Y < minY then minY = sp.Y end
             if sp.Y > maxY then maxY = sp.Y end
         end
-        -- Đổi 8 đỉnh sang không gian camera, cắt các cạnh tại mặt phẳng gần để box không biến mất khi sát mod
         local pts = {}
         for i, c in ipairs(BOX_CORNERS) do
             pts[i] = camCF:PointToObjectSpace(cf * Vector3.new(c.X * size.X / 2, c.Y * size.Y / 2, c.Z * size.Z / 2))
@@ -1535,7 +1529,7 @@ do
     ScreenGui.Destroying:Connect(espStopAll)
 end
 
--- Tab Other: Fly Air, Speed, Night Vision, Fix Lag
+-- Tab Other: Fly Air, Speed, Night Vision, Tăng mượt / Tối ưu 1200FPS
 local function AddSlider(page, title, minValue, maxValue, default, order, callback)
     local box = Create("Frame", {
         Size = UDim2.new(1, 0, 0, 36),
@@ -1802,10 +1796,9 @@ do
         WALK_SPEED = value
     end)
 
-    -- Night Vision / Fix Lag
+    -- Night Vision
     local nightConn = nil
     local nightSaved = nil
-    local lagSaved = nil
     local oldShadows = nil
 
     local function holdShadows()
@@ -1813,7 +1806,7 @@ do
     end
 
     local function releaseShadows()
-        if not nightSaved and not lagSaved and oldShadows ~= nil then
+        if not nightSaved and oldShadows ~= nil then
             Lighting.GlobalShadows = oldShadows
             oldShadows = nil
         end
@@ -1886,42 +1879,47 @@ do
         end
     end
 
-    local function setFixLag(on)
+    AddToggle(OtherPage, "Night Vision", 5, setNightVision, true)
+
+    -- Tăng mượt / Tối ưu 1200FPS
+    local optimizeConn = nil
+    local function setOptimizeSmooth(on)
         if on then
-            if lagSaved then return end
-            holdShadows()
-            lagSaved = {}
-            Lighting.GlobalShadows = false
-            for _, object in ipairs(Lighting:GetChildren()) do
-                if object:IsA("PostEffect") then
-                    save(lagSaved, object, "Enabled", false)
+            pcall(function()
+                if setfpscap then
+                    setfpscap(1200)
                 end
-            end
-            for _, object in ipairs(Workspace:GetDescendants()) do
-                if object:IsA("BasePart") and not object:IsA("Terrain") then
-                    save(lagSaved, object, "Material", Enum.Material.SmoothPlastic)
-                    save(lagSaved, object, "Reflectance", 0)
-                    save(lagSaved, object, "CastShadow", false)
-                elseif object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Smoke")
-                    or object:IsA("Fire") or object:IsA("Sparkles") then
-                    save(lagSaved, object, "Enabled", false)
+            end)
+            pcall(function()
+                if settings then
+                    settings().Network.IncomingReplicationLag = 0
                 end
+            end)
+            optimizeConn = RunService.Heartbeat:Connect(function()
+                pcall(function()
+                    sethiddenproperty(LocalPlayer, "SimulationRadius", 10000)
+                end)
+            end)
+        else
+            if optimizeConn then
+                optimizeConn:Disconnect()
+                optimizeConn = nil
             end
-        elseif lagSaved then
-            restore(lagSaved)
-            lagSaved = nil
-            releaseShadows()
+            pcall(function()
+                if setfpscap then
+                    setfpscap(60)
+                end
+            end)
         end
     end
 
-    AddToggle(OtherPage, "Night Vision", 5, setNightVision, true)
-    AddToggle(OtherPage, "Fix Lag", 6, setFixLag, true)
+    AddToggle(OtherPage, "Tăng mượt / Tối ưu 1200FPS", 6, setOptimizeSmooth, true)
 
     ScreenGui.Destroying:Connect(function()
         setFlyNoClip(false)
         setSpeed(false)
         setNightVision(false)
-        setFixLag(false)
+        setOptimizeSmooth(false)
         flyRespawn:Disconnect()
         keyBegan:Disconnect()
         keyEnded:Disconnect()
@@ -2395,7 +2393,6 @@ do
         local dropRemote = teleFarmGetRemote("DropCarryable")
         if not (pickRemote and dropRemote) then return end
 
-        local origin = hrp.Position
         for _, item in ipairs(carryables:GetChildren()) do
             if not (teleFarmOn and ScreenGui.Parent) then break end
             if TELE_FARM_ITEMS[item.Name] then
@@ -2510,7 +2507,6 @@ do
         local dropRemote = teleFarmGetRemote("DropCarryable")
         if not (pickRemote and dropRemote) then return end
 
-        local origin = hrp.Position
         for _, item in ipairs(carryables:GetChildren()) do
             if not (teleFarmNenOn and ScreenGui.Parent) then break end
             if teleFarmNenMatch(item.Name) and not teleFarmNenAtTarget(item) then
@@ -2800,10 +2796,7 @@ do
     local function seaShellRun()
         if seaShellRunning then return end
         local startHrp = hrpOfMe()
-        if not startHrp then
-            warn("[HAVRIX] Chưa có nhân vật")
-            return
-        end
+        if not startHrp then return end
         seaShellRunning = true
         local origin = startHrp.CFrame
         task.spawn(function()
@@ -3263,7 +3256,7 @@ local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
     Position = UDim2.new(0, OUTER_PAD, 1, -(FOOTER_HEIGHT + 3)),
     BackgroundTransparency = 1,
-    Text = "♛ HAVRIX • POWER BY PASSION",
+    Text = "♛ Chụi Crack • POWER BY PASSION",
     TextColor3 = BrightPurple,
     TextSize = 8.5,
     Font = Enum.Font.GothamBold,
@@ -3365,4 +3358,4 @@ if workspace.CurrentCamera then
     workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(AdaptScreen)
 end
 
-print("[HAVRIX] UI V1.1 (400x260 Info Ready) Loaded Successfully")
+print("[HAVRIX] UI V1.1 (Chụi Crack Edition) Loaded Successfully")
