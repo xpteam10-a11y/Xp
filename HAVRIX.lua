@@ -280,7 +280,7 @@ local Logo = Create("TextLabel", {
     Size = UDim2.new(1, -124, 0, 20),
     Position = UDim2.new(0, 9, 0, 3),
     BackgroundTransparency = 1,
-    Text = "♛ Chụi Crack",
+    Text = "♛ HAVRIX",
     TextColor3 = White,
     TextSize = 15,
     Font = Enum.Font.GothamBlack,
@@ -447,7 +447,7 @@ local PageTitle = Create("TextLabel", {
     Size = UDim2.new(1, -14, 0, 20),
     Position = UDim2.new(0, 7, 0, 3),
     BackgroundTransparency = 1,
-    Text = "♛  UI MENU",
+    Text = "♛  THÔNG TIN",
     TextColor3 = BrightPurple,
     TextSize = 10.5,
     Font = Enum.Font.GothamBold,
@@ -535,90 +535,89 @@ local function SwitchTab(name)
     PageTitle.Text = "♛  " .. string.upper(name)
 end
 
--- Tabs & Pages (Chỉ giữ lại Ui Menu và Other)
-local UiMenuTab = AddTab("Ui Menu", "◈", 1)
+-- Chỉ để lại Tab Other và Ui Menu (đổi tên từ Thông Tin)
+local UiMenuTab = AddTab("Ui Menu", "ⓘ", 1)
 local OtherTab = AddTab("Other", "⚙", 2)
 
 local UiMenuPage = CreatePage("Ui Menu")
 local OtherPage = CreatePage("Other")
+
+-- Nội dung Tab Ui Menu
+local function AddInfoCard(page, title, value, order)
+    local box = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 36),
+        BackgroundColor3 = Card,
+        BorderSizePixel = 0,
+        ClipsDescendants = false,
+        LayoutOrder = order or 1
+    }, page)
+    Corner(box, 7)
+    Stroke(box, BorderColor, 1.2, 0.22)
+
+    Create("TextLabel", {
+        Size = UDim2.new(0.42, -8, 1, 0),
+        Position = UDim2.new(0, 8, 0, 0),
+        BackgroundTransparency = 1,
+        Text = title,
+        TextColor3 = Gray,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd
+    }, box)
+
+    local valueLabel = Create("TextLabel", {
+        Size = UDim2.new(0.58, -10, 1, 0),
+        Position = UDim2.new(0.42, 0, 0, 0),
+        BackgroundTransparency = 1,
+        Text = tostring(value),
+        TextColor3 = White,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        TextTruncate = Enum.TextTruncate.AtEnd
+    }, box)
+
+    return valueLabel
+end
+
+AddInfoCard(UiMenuPage, "Script", "HAVRIX UI V1.1", 1)
+local UserLabel = AddInfoCard(
+    UiMenuPage,
+    "Tên người dùng",
+    Player and (Player.DisplayName .. " (@" .. Player.Name .. ")") or "Guest",
+    2
+)
+local PlayerCountLabel = AddInfoCard(
+    UiMenuPage,
+    "Người trong map",
+    tostring(#Players:GetPlayers()) .. "/" .. tostring(Players.MaxPlayers),
+    3
+)
+
+local function RefreshPlayerCount()
+    if PlayerCountLabel and PlayerCountLabel.Parent then
+        PlayerCountLabel.Text = tostring(#Players:GetPlayers()) .. "/" .. tostring(Players.MaxPlayers)
+    end
+end
+
+Players.PlayerAdded:Connect(RefreshPlayerCount)
+Players.PlayerRemoving:Connect(RefreshPlayerCount)
+
+if Player then
+    Player:GetPropertyChangedSignal("DisplayName"):Connect(function()
+        if UserLabel and UserLabel.Parent then
+            UserLabel.Text = Player.DisplayName .. " (@" .. Player.Name .. ")"
+        end
+    end)
+end
 
 UiMenuTab.MouseButton1Click:Connect(function() SwitchTab("Ui Menu") end)
 OtherTab.MouseButton1Click:Connect(function() SwitchTab("Other") end)
 
 SwitchTab("Ui Menu")
 
--- Nội dung Tab Ui Menu (thêm thông tin cơ bản)
-do
-    local function AddInfoCard(page, title, value, order)
-        local box = Create("Frame", {
-            Size = UDim2.new(1, 0, 0, 36),
-            BackgroundColor3 = Card,
-            BorderSizePixel = 0,
-            ClipsDescendants = false,
-            LayoutOrder = order or 1
-        }, page)
-        Corner(box, 7)
-        Stroke(box, BorderColor, 1.2, 0.22)
-
-        Create("TextLabel", {
-            Size = UDim2.new(0.42, -8, 1, 0),
-            Position = UDim2.new(0, 8, 0, 0),
-            BackgroundTransparency = 1,
-            Text = title,
-            TextColor3 = Gray,
-            TextSize = 9.5,
-            Font = Enum.Font.GothamBold,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            TextTruncate = Enum.TextTruncate.AtEnd
-        }, box)
-
-        local valueLabel = Create("TextLabel", {
-            Size = UDim2.new(0.58, -10, 1, 0),
-            Position = UDim2.new(0.42, 0, 0, 0),
-            BackgroundTransparency = 1,
-            Text = tostring(value),
-            TextColor3 = White,
-            TextSize = 9.5,
-            Font = Enum.Font.GothamBold,
-            TextXAlignment = Enum.TextXAlignment.Right,
-            TextTruncate = Enum.TextTruncate.AtEnd
-        }, box)
-
-        return valueLabel
-    end
-
-    AddInfoCard(UiMenuPage, "Script", "Chụi Crack V1.1", 1)
-    local UserLabel = AddInfoCard(
-        UiMenuPage,
-        "Tên người dùng",
-        Player and (Player.DisplayName .. " (@" .. Player.Name .. ")") or "Guest",
-        2
-    )
-    local PlayerCountLabel = AddInfoCard(
-        UiMenuPage,
-        "Người trong map",
-        tostring(#Players:GetPlayers()) .. "/" .. tostring(Players.MaxPlayers),
-        3
-    )
-
-    local function RefreshPlayerCount()
-        if PlayerCountLabel and PlayerCountLabel.Parent then
-            PlayerCountLabel.Text = tostring(#Players:GetPlayers()) .. "/" .. tostring(Players.MaxPlayers)
-        end
-    end
-
-    Players.PlayerAdded:Connect(RefreshPlayerCount)
-    Players.PlayerRemoving:Connect(RefreshPlayerCount)
-
-    if Player then
-        Player:GetPropertyChangedSignal("DisplayName"):Connect(function()
-            if UserLabel and UserLabel.Parent then
-                UserLabel.Text = Player.DisplayName .. " (@" .. Player.Name .. ")"
-            end
-        end)
-    end
-end
-
+-- Tab Other: Fly Air, Speed, Night Vision, Fix Lag
 local function AddToggle(page, title, order, callback, startOn)
     local state = false
     local button = Create("TextButton", {
@@ -654,7 +653,6 @@ local function AddToggle(page, title, order, callback, startOn)
     return setVisual
 end
 
--- Tab Other: Fly Air, Speed, Run Speed, Jumping air, Night Vision, Tăng mượt / Tối ưu 1200FPS
 local function AddSlider(page, title, minValue, maxValue, default, order, callback)
     local box = Create("Frame", {
         Size = UDim2.new(1, 0, 0, 36),
@@ -705,7 +703,6 @@ local function AddSlider(page, title, minValue, maxValue, default, order, callba
         local alpha = math.clamp((input.Position.X - bar.AbsolutePosition.X) / math.max(1, bar.AbsoluteSize.X), 0, 1)
         local value = math.floor(minValue + (maxValue - minValue) * alpha + 0.5)
         fill.Size = UDim2.new(alpha, 0, 1, 0)
-        label.Text = title .. ": " + value -- Fixed Lua string concatenation operator below
         label.Text = title .. ": " .. value
         callback(value)
     end
@@ -921,13 +918,13 @@ do
     AddSlider(OtherPage, "Tốc độ chạy", 16, 300, WALK_SPEED, 4, function(value)
         WALK_SPEED = value
     end)
-    RegisterFloatButton("Speed", UDim2.new(0.004, 0, 0.504, 0), function() return speedConn ~= nil end, function()
-        local newState = speedConn == nil
+    RegisterFloatButton("Speed", UDim2.new(0.004, 0, 0.514, 0), function() return speedConn ~= nil end, function()
+        local newState = (speedConn == nil)
         setSpeed(newState)
     end)
 
-    -- Run Speed
-    local RUN_SPEED = 80
+    -- Run Speed (Thêm nút nổi Run Speed và cơ chế điều khiển)
+    local RUN_SPEED_VAL = 80
     local runSpeedConn = nil
     local oldRunSpeeds = setmetatable({}, { __mode = "k" })
 
@@ -937,11 +934,9 @@ do
             runSpeedConn = RunService.Heartbeat:Connect(function()
                 local c = LocalPlayer.Character
                 local h = c and c:FindFirstChildOfClass("Humanoid")
-                if h then
+                if h and h.MoveDirection.Magnitude > 0 then
                     if oldRunSpeeds[h] == nil then oldRunSpeeds[h] = h.WalkSpeed end
-                    if h.MoveDirection.Magnitude > 0 and h.WalkSpeed ~= RUN_SPEED then
-                        h.WalkSpeed = RUN_SPEED
-                    end
+                    h.WalkSpeed = RUN_SPEED_VAL
                 end
             end)
         elseif runSpeedConn then
@@ -955,44 +950,48 @@ do
     end
 
     AddToggle(OtherPage, "Run Speed", 5, setRunSpeed)
-    AddSlider(OtherPage, "Tốc độ Run Speed", 16, 400, RUN_SPEED, 6, function(value)
-        RUN_SPEED = value
+    AddSlider(OtherPage, "Run Speed Value", 16, 400, RUN_SPEED_VAL, 6, function(value)
+        RUN_SPEED_VAL = value
     end)
-    RegisterFloatButton("Run Speed", UDim2.new(0.004, 0, 0.604, 0), function() return runSpeedConn ~= nil end, function()
-        local newState = runSpeedConn == nil
+    RegisterFloatButton("Run Speed", UDim2.new(0.004, 0, 0.624, 0), function() return runSpeedConn ~= nil end, function()
+        local newState = (runSpeedConn == nil)
         setRunSpeed(newState)
     end)
 
-    -- Jumping Air (Nhảy vô cực / Nhảy trên không)
-    local jumpingAirOn = false
-    local jumpingAirConn = nil
+    -- Jumping Air (Thêm tính năng Jumping Air và nút nổi tương ứng)
+    local jumpingAirOn = nil
+    local jumpAirConn = nil
 
     local function setJumpingAir(on)
-        jumpingAirOn = on == true
-        if jumpingAirOn then
-            if jumpingAirConn then return end
-            jumpingAirConn = UserInputService.JumpRequest:Connect(function()
+        jumpingAirOn = on
+        if on then
+            if jumpAirConn then return end
+            jumpAirConn = UserInputService.JumpRequest:Connect(function()
                 local c = LocalPlayer.Character
                 local hrp = c and c:FindFirstChild("HumanoidRootPart")
                 local hum = c and c:FindFirstChildOfClass("Humanoid")
-                if hrp and hum then
-                    hrp.AssemblyLinearVelocity = Vector3.new(hrp.AssemblyLinearVelocity.X, hum.JumpPower > 0 and hum.JumpPower or 50, hrp.AssemblyLinearVelocity.Z)
+                if hrp and hum and hum.Health > 0 then
+                    hrp.Velocity = Vector3.new(hrp.Velocity.X, 50, hrp.Velocity.Z)
                 end
             end)
-        elseif jumpingAirConn then
-            jumpingAirConn:Disconnect()
-            jumpingAirConn = nil
+        else
+            if jumpAirConn then
+                jumpAirConn:Disconnect()
+                jumpAirConn = nil
+            end
         end
     end
 
     AddToggle(OtherPage, "Jumping Air", 7, setJumpingAir)
-    RegisterFloatButton("Jumping Air", UDim2.new(0.004, 0, 0.704, 0), function() return jumpingAirOn end, function()
-        setJumpingAir(not jumpingAirOn)
+    RegisterFloatButton("Jumping Air", UDim2.new(0.004, 0, 0.734, 0), function() return jumpAirConn ~= nil end, function()
+        local newState = (jumpAirConn == nil)
+        setJumpingAir(newState)
     end)
 
-    -- Night Vision
+    -- Night Vision / Fix Lag
     local nightConn = nil
     local nightSaved = nil
+    local lagSaved = nil
     local oldShadows = nil
 
     local function holdShadows()
@@ -1000,7 +999,7 @@ do
     end
 
     local function releaseShadows()
-        if not nightSaved and oldShadows ~= nil then
+        if not nightSaved and not lagSaved and oldShadows ~= nil then
             Lighting.GlobalShadows = oldShadows
             oldShadows = nil
         end
@@ -1073,41 +1072,36 @@ do
         end
     end
 
-    AddToggle(OtherPage, "Night Vision", 8, setNightVision, true)
-
-    -- Tăng mượt / Tối ưu 1200FPS
-    local optimizeConn = nil
-    local function setOptimizeSmooth(on)
+    local function setFixLag(on)
         if on then
-            pcall(function()
-                if setfpscap then
-                    setfpscap(1200)
+            if lagSaved then return end
+            holdShadows()
+            lagSaved = {}
+            Lighting.GlobalShadows = false
+            for _, object in ipairs(Lighting:GetChildren()) do
+                if object:IsA("PostEffect") then
+                    save(lagSaved, object, "Enabled", false)
                 end
-            end)
-            pcall(function()
-                if settings then
-                    settings().Network.IncomingReplicationLag = 0
-                end
-            end)
-            optimizeConn = RunService.Heartbeat:Connect(function()
-                pcall(function()
-                    sethiddenproperty(LocalPlayer, "SimulationRadius", 10000)
-                end)
-            end)
-        else
-            if optimizeConn then
-                optimizeConn:Disconnect()
-                optimizeConn = nil
             end
-            pcall(function()
-                if setfpscap then
-                    setfpscap(60)
+            for _, object in ipairs(Workspace:GetDescendants()) do
+                if object:IsA("BasePart") and not object:IsA("Terrain") then
+                    save(lagSaved, object, "Material", Enum.Material.SmoothPlastic)
+                    save(lagSaved, object, "Reflectance", 0)
+                    save(lagSaved, object, "CastShadow", false)
+                elseif object:IsA("ParticleEmitter") or object:IsA("Trail") or object:IsA("Smoke")
+                    or object:IsA("Fire") or object:IsA("Sparkles") then
+                    save(lagSaved, object, "Enabled", false)
                 end
-            end)
+            end
+        elseif lagSaved then
+            restore(lagSaved)
+            lagSaved = nil
+            releaseShadows()
         end
     end
 
-    AddToggle(OtherPage, "Tăng mượt / Tối ưu 1200FPS", 9, setOptimizeSmooth, true)
+    AddToggle(OtherPage, "Night Vision", 8, setNightVision, true)
+    AddToggle(OtherPage, "Fix Lag", 9, setFixLag, true)
 
     ScreenGui.Destroying:Connect(function()
         setFlyNoClip(false)
@@ -1115,7 +1109,7 @@ do
         setRunSpeed(false)
         setJumpingAir(false)
         setNightVision(false)
-        setOptimizeSmooth(false)
+        setFixLag(false)
         flyRespawn:Disconnect()
         keyBegan:Disconnect()
         keyEnded:Disconnect()
@@ -1127,7 +1121,7 @@ local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
     Position = UDim2.new(0, OUTER_PAD, 1, -(FOOTER_HEIGHT + 3)),
     BackgroundTransparency = 1,
-    Text = "♛ Chụi Crack • POWER BY PASSION",
+    Text = "♛ HAVRIX • POWER BY PASSION",
     TextColor3 = BrightPurple,
     TextSize = 8.5,
     Font = Enum.Font.GothamBold,
@@ -1229,10 +1223,4 @@ if workspace.CurrentCamera then
     workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(AdaptScreen)
 end
 
-print("[HAVRIX] UI V1.1 (Chụi Crack Edition) Loaded Successfully")
-<<<END_FILE>
-<<<CHANGES>
-- Đã thêm: Nút nổi Speed, Run Speed, Jumping air và các logic tương ứng trong Tab Other.
-- Đã xóa: Các Tab Thông Tin, Kill, Main, Farm, Esp; Xóa các nút nổi cũ (trừ Fly Air), giữ lại Fly Air và bổ sung nút nổi mới theo yêu cầu.
-- Đã sửa: Chỉ giữ lại 2 Tab chính là "Ui Menu" và "Other".
-<<<END_CHANGES>
+print("[HAVRIX] UI V1.1 (Cleaned UI Ready) Loaded Successfully")
