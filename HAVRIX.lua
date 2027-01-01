@@ -1,4 +1,3 @@
-
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -281,7 +280,7 @@ local Logo = Create("TextLabel", {
     Size = UDim2.new(1, -124, 0, 20),
     Position = UDim2.new(0, 9, 0, 3),
     BackgroundTransparency = 1,
-    Text = "♛ HAVRIX",
+    Text = "♛ Chụi Crack",
     TextColor3 = White,
     TextSize = 15,
     Font = Enum.Font.GothamBlack,
@@ -574,7 +573,7 @@ local function AddInfoCard(page, title, value, order)
     return valueLabel
 end
 
--- Tabs & Pages (Giữ Thông Tin + Tạo Kill, Main, Farm, Other, Esp)
+-- Tabs & Pages
 local InfoTab = AddTab("Thông Tin", "ⓘ", 1)
 local KillTab = AddTab("Kill", "⚔", 2)
 local MainTab = AddTab("Main", "◈", 3)
@@ -590,7 +589,7 @@ local OtherPage = CreatePage("Other")
 local EspPage = CreatePage("Esp")
 
 -- Nội dung Tab Thông Tin
-AddInfoCard(InfoPage, "Script", "HAVRIX UI V1.1", 1)
+AddInfoCard(InfoPage, "Script", "Chụi Crack V1.1", 1)
 local UserLabel = AddInfoCard(
     InfoPage,
     "Tên người dùng",
@@ -744,7 +743,6 @@ do
         local hitCount = 0
         for _, c in ipairs(candidates) do
             if hitCount >= maxHits then break end
-            -- Mob có Humanoid dùng "npc_humanoid", mob còn lại dùng "npc_attribute" (quy tắc tạm, cần kiểm tra)
             local attackKind = c.hum and "npc_humanoid" or "npc_attribute"
             for _, hitRemote in ipairs(remotes) do
                 local counter = killAuraHitCounter
@@ -877,13 +875,12 @@ do
     setTeleKillVisual = AddToggle(KillPage, "Tele Kill", 2, setTeleKill)
 end
 
--- Tab Esp: Esp Line, Esp Box, Esp Name, Esp Distance, Esp Xương, Esp Health, Esp Quantity, Esp Ray, Esp Hologram
+-- Tab Esp
 do
     local Workspace = game:GetService("Workspace")
     local RunService = game:GetService("RunService")
     local LocalPlayer = Player
 
-    -- ESP 2D dùng Frame/TextLabel của Roblox (không cần Drawing API) nên luôn khả dụng
     local HAS_DRAWING = true
 
     local ESP_PURPLE = Color3.fromRGB(191, 64, 255)
@@ -948,7 +945,6 @@ do
         return c and c:FindFirstChild("HumanoidRootPart")
     end
 
-    -- Lớp vẽ 2D bằng Frame/TextLabel, giữ API giống Drawing (Visible, From, To, Position, Size, Text...)
     local espRoot = nil
     local function getEspRoot()
         if espRoot and espRoot.Parent then
@@ -1067,7 +1063,6 @@ do
         return t
     end
 
-    -- Hai lớp neon: viền đen dày bên dưới, tím neon mảnh bên trên
     local function neonPair(class, thickness, extra)
         local outline, neon = {}, {}
         for k, v in pairs(extra or {}) do
@@ -1224,7 +1219,6 @@ do
             if sp.Y < minY then minY = sp.Y end
             if sp.Y > maxY then maxY = sp.Y end
         end
-        -- Đổi 8 đỉnh sang không gian camera, cắt các cạnh tại mặt phẳng gần để box không biến mất khi sát mod
         local pts = {}
         for i, c in ipairs(BOX_CORNERS) do
             pts[i] = camCF:PointToObjectSpace(cf * Vector3.new(c.X * size.X / 2, c.Y * size.Y / 2, c.Z * size.Z / 2))
@@ -1535,7 +1529,7 @@ do
     ScreenGui.Destroying:Connect(espStopAll)
 end
 
--- Tab Other: Fly Air, Speed, Night Vision, Fix Lag
+-- Tab Other: Fly Air, Speed, Night Vision, Fix Lag, Tăng mượt màn hình
 local function AddSlider(page, title, minValue, maxValue, default, order, callback)
     local box = Create("Frame", {
         Size = UDim2.new(1, 0, 0, 36),
@@ -1802,6 +1796,27 @@ do
         WALK_SPEED = value
     end)
 
+    -- Tăng mượt màn hình (FPS Unlocker / Smoothness Boost)
+    local function setSmoothScreen(on)
+        if on then
+            pcall(function()
+                if setfpscap then
+                    setfpscap(0) -- Mở khóa tối đa FPS của thiết bị/trình giả lập/executor
+                end
+            end)
+            pcall(function()
+                Workspace.CurrentCamera.CFrame = Workspace.CurrentCamera.CFrame
+            end)
+        else
+            pcall(function()
+                if setfpscap then
+                    setfpscap(60)
+                end
+            end)
+        end
+    end
+    AddToggle(OtherPage, "Tăng mượt màn hình", 5, setSmoothScreen, true)
+
     -- Night Vision / Fix Lag
     local nightConn = nil
     local nightSaved = nil
@@ -1914,12 +1929,13 @@ do
         end
     end
 
-    AddToggle(OtherPage, "Night Vision", 5, setNightVision, true)
-    AddToggle(OtherPage, "Fix Lag", 6, setFixLag, true)
+    AddToggle(OtherPage, "Night Vision", 6, setNightVision, true)
+    AddToggle(OtherPage, "Fix Lag", 7, setFixLag, true)
 
     ScreenGui.Destroying:Connect(function()
         setFlyNoClip(false)
         setSpeed(false)
+        setSmoothScreen(false)
         setNightVision(false)
         setFixLag(false)
         flyRespawn:Disconnect()
@@ -2395,7 +2411,6 @@ do
         local dropRemote = teleFarmGetRemote("DropCarryable")
         if not (pickRemote and dropRemote) then return end
 
-        local origin = hrp.Position
         for _, item in ipairs(carryables:GetChildren()) do
             if not (teleFarmOn and ScreenGui.Parent) then break end
             if TELE_FARM_ITEMS[item.Name] then
@@ -2510,7 +2525,6 @@ do
         local dropRemote = teleFarmGetRemote("DropCarryable")
         if not (pickRemote and dropRemote) then return end
 
-        local origin = hrp.Position
         for _, item in ipairs(carryables:GetChildren()) do
             if not (teleFarmNenOn and ScreenGui.Parent) then break end
             if teleFarmNenMatch(item.Name) and not teleFarmNenAtTarget(item) then
@@ -2800,10 +2814,7 @@ do
     local function seaShellRun()
         if seaShellRunning then return end
         local startHrp = hrpOfMe()
-        if not startHrp then
-            warn("[HAVRIX] Chưa có nhân vật")
-            return
-        end
+        if not startHrp then return end
         seaShellRunning = true
         local origin = startHrp.CFrame
         task.spawn(function()
@@ -3223,47 +3234,12 @@ do
     AddToggle(MainPage, "Auto Chèo", 8, setAutoRow, true)
 end
 
--- Tab Main: Cầm Nhiều Cận Chiến
-do
-    local MELEE_NAMES = { "Spear", "Sword", "Scythe", "Trident", "Cutlass", "Monk Staff", "Mace", "Axe" }
-
-    local meleeOn = false
-    local meleeSession = 0
-
-    local function meleeStep()
-        local character = Player.Character
-        local hum = character and character:FindFirstChildOfClass("Humanoid")
-        local backpack = Player:FindFirstChild("Backpack")
-        if not (hum and hum.Health > 0 and backpack) then return end
-        for _, name in ipairs(MELEE_NAMES) do
-            local tool = backpack:FindFirstChild(name)
-            if tool then tool.Parent = character end
-        end
-    end
-
-    local function setMelee(state)
-        meleeOn = state == true
-        meleeSession += 1
-        if meleeOn then
-            local session = meleeSession
-            task.spawn(function()
-                while meleeOn and session == meleeSession and ScreenGui.Parent do
-                    pcall(meleeStep)
-                    task.wait(0.2)
-                end
-            end)
-        end
-    end
-
-    AddToggle(MainPage, "Cầm Nhiều Cận Chiến", 9, setMelee)
-end
-
 -- Footer
 local Footer = Create("TextLabel", {
     Size = UDim2.new(1, -OUTER_PAD * 2, 0, FOOTER_HEIGHT),
     Position = UDim2.new(0, OUTER_PAD, 1, -(FOOTER_HEIGHT + 3)),
     BackgroundTransparency = 1,
-    Text = "♛ HAVRIX • POWER BY PASSION",
+    Text = "♛ Chụi Crack • POWER BY PASSION",
     TextColor3 = BrightPurple,
     TextSize = 8.5,
     Font = Enum.Font.GothamBold,
@@ -3365,4 +3341,4 @@ if workspace.CurrentCamera then
     workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(AdaptScreen)
 end
 
-print("[HAVRIX] UI V1.1 (400x260 Info Ready) Loaded Successfully")
+print("[HAVRIX] UI V1.1 (Chụi Crack Edition) Loaded Successfully")
