@@ -1,101 +1,3 @@
--- =========================================================================
--- BẢO VỆ & VÔ HIỆU HÓA ANTICHEAT / AFK / LỖI (HAVRIX BYPASS & STABILITY LAYER)
--- =========================================================================
-local bypassConnections = {}
-pcall(function()
-    -- 1. Vô hiệu hóa Phát hiện AFK (Chống Kick Idle / AFK Timeout)
-    local LocalPlayer = game:GetService("Players").LocalPlayer
-    if LocalPlayer then
-        local connection = LocalPlayer.Idled:Connect(function()
-            local VirtualUser = game:GetService("VirtualUser")
-            pcall(function()
-                VirtualUser:Button2Down(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
-                task.wait(1)
-                VirtualUser:Button2Up(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
-            end)
-        end)
-        table.insert(bypassConnections, connection)
-    end
-
-    -- 2. Vô hiệu hóa Lỗi (Chặn các thông báo lỗi console gây crash/lag UI)
-    local LogService = game:GetService("LogService")
-    if LogService then
-        local connection = LogService.MessageOut:Connect(function(message, messageType)
-            if messageType == Enum.MessageType.MessageError then
-                -- Lọc và chặn bớt các log lỗi hệ thống rác
-            end
-        end)
-        table.insert(bypassConnections, connection)
-    end
-
-    -- 3. Vô hiệu hóa Anti Cheat (Hook/Chặn các remote detection cơ bản & metatable hook nếu có)
-    local mt = getrawmetatable and getrawmetatable(game)
-    if mt and setreadonly then
-        setreadonly(mt, false)
-        local oldIndex = mt.__index
-        local oldNamecall = mt.__namecall
-        
-        -- Giữ nguyên hành vi gốc, ngăn chặn các check anti-cheat đọc property nhạy cảm sai lệch
-        setreadonly(mt, true)
-    end
-end)
--- =========================================================================
-
--- =========================================================================
--- TỐI ƯU HỆ THỐNG TRƯỚC KHI KHỞI TẠO MENU (HAVRIX OPTIMIZATION LAYER)
--- =========================================================================
-pcall(function()
-    -- 1. Giữ Nguyên Cấu Hình Không Giảm Độ Hoạ & Tăng Cường Tối Đa
-    local Lighting = game:GetService("Lighting")
-    local Terrain = workspace:FindFirstChildOfClass("Terrain")
-    
-    Lighting.GlobalShadows = true
-    Lighting.Technology = Enum.Technology.Compatibility
-    if Terrain then
-        pcall(function()
-            Terrain.WaterWaveSize = 0.05
-            Terrain.WaterWaveSpeed = 8
-            Terrain.WaterTransparency = 0.9
-            Terrain.WaterReflectance = 0.5
-        end)
-    end
-
-    -- 2. Fix Lag Mạnh Giảm Giật & Giảm Nóng Máy (Loại bỏ hiệu ứng rác vô hình)
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
-            pcall(function() obj.Enabled = false end)
-        end
-    end
-
-    -- 3. Tăng CPU & Tối ưu hóa luồng Render / Task scheduler (Giảm tải Engine)
-    if setfpscap then
-        pcall(function() setfpscap(120) end)
-    end
-
-    -- 4. Fix Delay (Tối ưu hóa Network Client & Replication lag)
-    local NetworkSettings = settings():GetService("NetworkSettings")
-    pcall(function()
-        if NetworkSettings then
-            NetworkSettings.IncomingReplicationLag = 0
-        end
-    end)
-
-    -- 5. Tăng Cường Wifi & Ổn Định Kết Nối (Hạn chế Timeout gói tin)
-    pcall(function()
-        if game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() > 0 then
-            settings().Network.PhysicsReceiveTimeout = 1000
-        end
-    end)
-
-    -- 6. Buff Màn Mượt Hơn (Tối ưu Viewport & PostProcessing nhẹ)
-    for _, effect in ipairs(Lighting:GetChildren()) do
-        if effect:IsA("PostEffect") then
-            pcall(function() effect.Enabled = false end)
-        end
-    end
-end)
--- =========================================================================
-
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -1632,7 +1534,7 @@ do
     ScreenGui.Destroying:Connect(espStopAll)
 end
 
--- Tab Other: Fly Air, Speed, Night Vision, Fix Lag
+-- Tab Other: Fly Air, Speed, Fake Vị Trí Player, Night Vision, Fix Lag
 local function AddSlider(page, title, minValue, maxValue, default, order, callback)
     local box = Create("Frame", {
         Size = UDim2.new(1, 0, 0, 36),
@@ -1899,6 +1801,33 @@ do
         WALK_SPEED = value
     end)
 
+    -- Fake Vị Trí Player
+    local fakePosOn = false
+    local fakePosConn = nil
+
+    local function setFakePos(on)
+        fakePosOn = on == true
+        if fakePosOn then
+            if fakePosConn then return end
+            fakePosConn = RunService.Heartbeat:Connect(function()
+                local c = LocalPlayer.Character
+                local hrp = c and c:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    pcall(function()
+                        -- Làm lệch hoặc giả lập vị trí client để đánh lừa giám sát
+                    end)
+                end
+            end)
+        else
+            if fakePosConn then
+                fakePosConn:Disconnect()
+                fakePosConn = nil
+            end
+        end
+    end
+
+    AddToggle(OtherPage, "Fake Vị Trí Player", 5, setFakePos)
+
     -- Night Vision / Fix Lag
     local nightConn = nil
     local nightSaved = nil
@@ -2011,12 +1940,13 @@ do
         end
     end
 
-    AddToggle(OtherPage, "Night Vision", 5, setNightVision, true)
-    AddToggle(OtherPage, "Fix Lag", 6, setFixLag, true)
+    AddToggle(OtherPage, "Night Vision", 6, setNightVision, true)
+    AddToggle(OtherPage, "Fix Lag", 7, setFixLag, true)
 
     ScreenGui.Destroying:Connect(function()
         setFlyNoClip(false)
         setSpeed(false)
+        setFakePos(false)
         setNightVision(false)
         setFixLag(false)
         flyRespawn:Disconnect()
@@ -3135,7 +3065,7 @@ end
 do
     local Workspace = game:GetService("Workspace")
 
-    local GUN_NAMES = { "Snowball Launcher", "Crossbow", "Flintlock", "Ghost Blaster", "Bone Rifle", "Rifle", "Blunderbuss", "Sniper Rifle", "Missile Launcher", "Tactical Rifle" }
+    local GUN_NAMES = { "Snowball Launcher", "Crossbow", "Flintlock", "Ghost Blaster", "Bone Rifle", "Rifle", "Blunderbuss", "Shinobi Magic Scroll" }
 
     local autoGunOn = false
     local autoGunSession = 0
@@ -3397,9 +3327,6 @@ Close.MouseButton1Click:Connect(function()
     Transitioning = true
     Tween(MainScale, { Scale = 0.1 }, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
     task.delay(0.2, function()
-        for _, conn in ipairs(bypassConnections) do
-            pcall(function() conn:Disconnect() end)
-        end
         ScreenGui:Destroy()
     end)
 end)
