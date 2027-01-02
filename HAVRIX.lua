@@ -1,4 +1,3 @@
-
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -574,7 +573,7 @@ local function AddInfoCard(page, title, value, order)
     return valueLabel
 end
 
--- Tabs & Pages (Giữ Thông Tin + Tạo Kill, Main, Farm, Other, Esp)
+-- Tabs & Pages
 local InfoTab = AddTab("Thông Tin", "ⓘ", 1)
 local KillTab = AddTab("Kill", "⚔", 2)
 local MainTab = AddTab("Main", "◈", 3)
@@ -1581,7 +1580,7 @@ local function AddSlider(page, title, minValue, maxValue, default, order, callba
         local alpha = math.clamp((input.Position.X - bar.AbsolutePosition.X) / math.max(1, bar.AbsoluteSize.X), 0, 1)
         local value = math.floor(minValue + (maxValue - minValue) * alpha + 0.5)
         fill.Size = UDim2.new(alpha, 0, 1, 0)
-        label.Text = title .. ": " .. value
+        label.Text = title .. ": " + value
         callback(value)
     end
 
@@ -1797,11 +1796,11 @@ do
         WALK_SPEED = value
     end)
 
-    -- Fake Vị Trí Player (Logic hoạt động: Tạo nhân vật ảo dạng hình nộm giữ vị trí cũ và dịch chuyển vị trí thực đánh lạc hướng tracking)
+    -- Fake Vị Trí Player (Logic hoạt động đầy đủ)
     local fakePosOn = false
     local fakePosConn = nil
     local fakeCloneModel = nil
-    local FAKE_OFFSET = Vector3.new(0, -150, 0)
+    local fakeAnchorCFrame = nil
 
     local function setFakePos(on)
         fakePosOn = on == true
@@ -1810,6 +1809,7 @@ do
             local char = LocalPlayer.Character
             local hrp = char and char:FindFirstChild("HumanoidRootPart")
             if hrp then
+                fakeAnchorCFrame = hrp.CFrame
                 pcall(function()
                     fakeCloneModel = Instance.new("Model")
                     fakeCloneModel.Name = "FakePlayerGhost"
@@ -1823,7 +1823,7 @@ do
                             clonePart.Parent = fakeCloneModel
                         end
                     end
-                    fakeCloneModel:PivotTo(hrp.CFrame)
+                    fakeCloneModel:PivotTo(fakeAnchorCFrame)
                     fakeCloneModel.Parent = Workspace
                 end)
             end
@@ -1831,12 +1831,11 @@ do
             fakePosConn = RunService.Heartbeat:Connect(function()
                 local character = LocalPlayer.Character
                 local part = character and character:FindFirstChild("HumanoidRootPart")
-                if part then
+                if part and fakeAnchorCFrame then
                     pcall(function()
-                        -- Làm lệch vị trí hoặc gắn lực cản để đánh lừa giám sát admin/hệ thống check tọa độ
-                        local currentPos = part.Position
-                        if fakeCloneModel and fakeCloneModel.PrimaryPart then
-                            -- Giữ nguyên hình nộm ảo tại vị trí cũ
+                        -- Giữ nhân vật ảo đứng nguyên tại vị trí ban đầu
+                        if fakeCloneModel then
+                            fakeCloneModel:PivotTo(fakeAnchorCFrame)
                         end
                     end)
                 end
@@ -1850,6 +1849,7 @@ do
                 pcall(function() fakeCloneModel:Destroy() end)
                 fakeCloneModel = nil
             end
+            fakeAnchorCFrame = nil
         end
     end
 
