@@ -1632,74 +1632,96 @@ do
     ScreenGui.Destroying:Connect(espStopAll)
 end
 
--- Tab Other: Fake Vị Trí Player, Fly Air, Speed, Night Vision, Fix Lag
+-- Tab Other: Fly Air, Speed, Night Vision, Fix Lag
+local function AddSlider(page, title, minValue, maxValue, default, order, callback)
+    local box = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 36),
+        BackgroundColor3 = Card,
+        BorderSizePixel = 0,
+        LayoutOrder = order
+    }, page)
+    Corner(box, 7)
+    Stroke(box, BorderColor, 1.2, 0.22)
+
+    local label = Create("TextLabel", {
+        Size = UDim2.new(1, -16, 0, 18),
+        Position = UDim2.new(0, 8, 0, 2),
+        BackgroundTransparency = 1,
+        Text = title .. ": " .. default,
+        TextColor3 = White,
+        TextSize = 9.5,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, box)
+
+    local hit = Create("TextButton", {
+        Size = UDim2.new(1, -16, 0, 16),
+        Position = UDim2.new(0, 8, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false
+    }, box)
+
+    local bar = Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 6),
+        Position = UDim2.new(0, 0, 0.5, -3),
+        BackgroundColor3 = Dark,
+        BorderSizePixel = 0
+    }, hit)
+    Corner(bar, 3)
+
+    local fill = Create("Frame", {
+        Size = UDim2.new((default - minValue) / (maxValue - minValue), 0, 1, 0),
+        BackgroundColor3 = BrightPurple,
+        BorderSizePixel = 0
+    }, bar)
+    Corner(fill, 3)
+
+    local activeInput = nil
+
+    local function update(input)
+        local alpha = math.clamp((input.Position.X - bar.AbsolutePosition.X) / math.max(1, bar.AbsoluteSize.X), 0, 1)
+        local value = math.floor(minValue + (maxValue - minValue) * alpha + 0.5)
+        fill.Size = UDim2.new(alpha, 0, 1, 0)
+        label.Text = title .. ": " .. value
+        callback(value)
+    end
+
+    hit.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            activeInput = input
+            page.ScrollingEnabled = false
+            update(input)
+        end
+    end)
+
+    local moveConnection = UserInputService.InputChanged:Connect(function(input)
+        if not activeInput then return end
+        if input == activeInput or (activeInput.UserInputType == Enum.UserInputType.MouseButton1
+            and input.UserInputType == Enum.UserInputType.MouseMovement) then
+            update(input)
+        end
+    end)
+
+    local endConnection = UserInputService.InputEnded:Connect(function(input)
+        if activeInput and (input == activeInput or input.UserInputType == Enum.UserInputType.MouseButton1) then
+            activeInput = nil
+            page.ScrollingEnabled = true
+        end
+    end)
+
+    ScreenGui.Destroying:Connect(function()
+        moveConnection:Disconnect()
+        endConnection:Disconnect()
+    end)
+end
+
 do
     local Workspace = game:GetService("Workspace")
     local RunService = game:GetService("RunService")
+    local Lighting = game:GetService("Lighting")
     local LocalPlayer = Player
-
-    -- Fake Vị Trí Player (Chức năng mới)
-    local fakePosOn = false
-    local fakePosOffset = Vector3.new(35, 0, 35)
-    local fakePosOriginalCF = nil
-    local fakePosConn = nil
-    local fakeVisualPart = nil
-
-    local function updateFakeVisual(pos)
-        if not fakePosOn then
-            if fakeVisualPart then fakeVisualPart:Destroy() fakeVisualPart = nil end
-            return
-        end
-        if not fakeVisualPart then
-            fakeVisualPart = Instance.new("Part")
-            fakeVisualPart.Name = "HAVRIX_FakePosVisual"
-            fakeVisualPart.Size = Vector3.new(2, 5, 2)
-            fakeVisualPart.Anchored = true
-            fakeVisualPart.CanCollide = false
-            fakeVisualPart.CanQuery = false
-            fakeVisualPart.Material = Enum.Material.Neon
-            fakeVisualPart.Color = Color3.fromRGB(155, 45, 255)
-            fakeVisualPart.Transparency = 0.5
-            fakeVisualPart.Parent = Workspace
-        end
-        fakeVisualPart.Position = pos
-    end
-
-    local function setFakePosition(state)
-        fakePosOn = state == true
-        local c = LocalPlayer.Character
-        local hrp = c and c:FindFirstChild("HumanoidRootPart")
-
-        if fakePosOn then
-            if hrp then fakePosOriginalCF = hrp.CFrame end
-            if fakePosConn then fakePosConn:Disconnect() end
-            
-            fakePosConn = RunService.Stepped:Connect(function()
-                local char = LocalPlayer.Character
-                local root = char and char:FindFirstChild("HumanoidRootPart")
-                if not root then return end
-                
-                -- Tạo vị trí giả cách vị trí thực tế một khoảng ngẫu nhiên hoặc cố định để đánh lừa mod/admin theo dõi
-                local fakePos = root.Position + fakePosOffset
-                updateFakeVisual(fakePos)
-            end)
-        else
-            if fakePosConn then
-                fakePosConn:Disconnect()
-                fakePosConn = nil
-            end
-            if fakeVisualPart then
-                fakeVisualPart:Destroy()
-                fakeVisualPart = nil
-            end
-            if hrp and fakePosOriginalCF then
-                hrp.CFrame = fakePosOriginalCF
-            end
-        end
-    end
-
-    AddToggle(OtherPage, "Fake Vị Trí Player", 0, setFakePosition)
-    RegisterFloatButton("Fake Vị Trí", UDim2.new(0.004, 0, 0.470, 0), function() return fakePosOn end, function() setFakePosition(not fakePosOn) end)
 
     -- Fly Air
     local FLY_SPEED = 150
@@ -1993,7 +2015,6 @@ do
     AddToggle(OtherPage, "Fix Lag", 6, setFixLag, true)
 
     ScreenGui.Destroying:Connect(function()
-        setFakePosition(false)
         setFlyNoClip(false)
         setSpeed(false)
         setNightVision(false)
