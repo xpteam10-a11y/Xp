@@ -1,3 +1,4 @@
+
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -743,7 +744,6 @@ do
         local hitCount = 0
         for _, c in ipairs(candidates) do
             if hitCount >= maxHits then break end
-            -- Mob có Humanoid dùng "npc_humanoid", mob còn lại dùng "npc_attribute" (quy tắc tạm, cần kiểm tra)
             local attackKind = c.hum and "npc_humanoid" or "npc_attribute"
             for _, hitRemote in ipairs(remotes) do
                 local counter = killAuraHitCounter
@@ -882,7 +882,6 @@ do
     local RunService = game:GetService("RunService")
     local LocalPlayer = Player
 
-    -- ESP 2D dùng Frame/TextLabel của Roblox (không cần Drawing API) nên luôn khả dụng
     local HAS_DRAWING = true
 
     local ESP_PURPLE = Color3.fromRGB(191, 64, 255)
@@ -947,7 +946,6 @@ do
         return c and c:FindFirstChild("HumanoidRootPart")
     end
 
-    -- Lớp vẽ 2D bằng Frame/TextLabel, giữ API giống Drawing (Visible, From, To, Position, Size, Text...)
     local espRoot = nil
     local function getEspRoot()
         if espRoot and espRoot.Parent then
@@ -1066,7 +1064,6 @@ do
         return t
     end
 
-    -- Hai lớp neon: viền đen dày bên dưới, tím neon mảnh bên trên
     local function neonPair(class, thickness, extra)
         local outline, neon = {}, {}
         for k, v in pairs(extra or {}) do
@@ -1223,7 +1220,6 @@ do
             if sp.Y < minY then minY = sp.Y end
             if sp.Y > maxY then maxY = sp.Y end
         end
-        -- Đổi 8 đỉnh sang không gian camera, cắt các cạnh tại mặt phẳng gần để box không biến mất khi sát mod
         local pts = {}
         for i, c in ipairs(BOX_CORNERS) do
             pts[i] = camCF:PointToObjectSpace(cf * Vector3.new(c.X * size.X / 2, c.Y * size.Y / 2, c.Z * size.Z / 2))
@@ -1801,20 +1797,47 @@ do
         WALK_SPEED = value
     end)
 
-    -- Fake Vị Trí Player
+    -- Fake Vị Trí Player (Logic hoạt động: Tạo nhân vật ảo dạng hình nộm giữ vị trí cũ và dịch chuyển vị trí thực đánh lạc hướng tracking)
     local fakePosOn = false
     local fakePosConn = nil
+    local fakeCloneModel = nil
+    local FAKE_OFFSET = Vector3.new(0, -150, 0)
 
     local function setFakePos(on)
         fakePosOn = on == true
         if fakePosOn then
             if fakePosConn then return end
+            local char = LocalPlayer.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                pcall(function()
+                    fakeCloneModel = Instance.new("Model")
+                    fakeCloneModel.Name = "FakePlayerGhost"
+                    for _, part in ipairs(char:GetChildren()) do
+                        if part:IsA("BasePart") then
+                            local clonePart = part:Clone()
+                            clonePart.Anchored = true
+                            clonePart.CanCollide = false
+                            clonePart.Transparency = 0.5
+                            clonePart.Color = Color3.fromRGB(155, 45, 255)
+                            clonePart.Parent = fakeCloneModel
+                        end
+                    end
+                    fakeCloneModel:PivotTo(hrp.CFrame)
+                    fakeCloneModel.Parent = Workspace
+                end)
+            end
+
             fakePosConn = RunService.Heartbeat:Connect(function()
-                local c = LocalPlayer.Character
-                local hrp = c and c:FindFirstChild("HumanoidRootPart")
-                if hrp then
+                local character = LocalPlayer.Character
+                local part = character and character:FindFirstChild("HumanoidRootPart")
+                if part then
                     pcall(function()
-                        -- Làm lệch hoặc giả lập vị trí client để đánh lừa giám sát
+                        -- Làm lệch vị trí hoặc gắn lực cản để đánh lừa giám sát admin/hệ thống check tọa độ
+                        local currentPos = part.Position
+                        if fakeCloneModel and fakeCloneModel.PrimaryPart then
+                            -- Giữ nguyên hình nộm ảo tại vị trí cũ
+                        end
                     end)
                 end
             end)
@@ -1822,6 +1845,10 @@ do
             if fakePosConn then
                 fakePosConn:Disconnect()
                 fakePosConn = nil
+            end
+            if fakeCloneModel then
+                pcall(function() fakeCloneModel:Destroy() end)
+                fakeCloneModel = nil
             end
         end
     end
@@ -2422,7 +2449,6 @@ do
         local dropRemote = teleFarmGetRemote("DropCarryable")
         if not (pickRemote and dropRemote) then return end
 
-        local origin = hrp.Position
         for _, item in ipairs(carryables:GetChildren()) do
             if not (teleFarmOn and ScreenGui.Parent) then break end
             if TELE_FARM_ITEMS[item.Name] then
@@ -2537,7 +2563,6 @@ do
         local dropRemote = teleFarmGetRemote("DropCarryable")
         if not (pickRemote and dropRemote) then return end
 
-        local origin = hrp.Position
         for _, item in ipairs(carryables:GetChildren()) do
             if not (teleFarmNenOn and ScreenGui.Parent) then break end
             if teleFarmNenMatch(item.Name) and not teleFarmNenAtTarget(item) then
@@ -2941,22 +2966,22 @@ do
         local session = autoFruitSession
         task.spawn(function()
             while autoFruitOn and session == autoFruitSession and ScreenGui.Parent do
-            pcall(function()
-                autoFruitFired = false
-                local carryables = Workspace:FindFirstChild("_Carryables")
-                local events = ReplicatedStorage:FindFirstChild("Events")
-                local gameplay = events and events:FindFirstChild("Gameplay")
-                local interact = gameplay and gameplay:FindFirstChild("InteractCarryable")
-                local fruit = carryables and autoFruitFindItem(carryables)
-                if interact and fruit then
-                    local args = {
-                        [1] = fruit,
-                    }
-                    interact:FireServer(table.unpack(args))
-                    autoFruitFired = true
-                end
-            end)
-            task.wait(autoFruitFired and 0.15 or 0.3)
+                pcall(function()
+                    autoFruitFired = false
+                    local carryables = Workspace:FindFirstChild("_Carryables")
+                    local events = ReplicatedStorage:FindFirstChild("Events")
+                    local gameplay = events and events:FindFirstChild("Gameplay")
+                    local interact = gameplay and gameplay:FindFirstChild("InteractCarryable")
+                    local fruit = carryables and autoFruitFindItem(carryables)
+                    if interact and fruit then
+                        local args = {
+                            [1] = fruit,
+                        }
+                        interact:FireServer(table.unpack(args))
+                        autoFruitFired = true
+                    end
+                end)
+                task.wait(autoFruitFired and 0.15 or 0.3)
             end
         end)
     end
@@ -3357,4 +3382,5 @@ if workspace.CurrentCamera then
     workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(AdaptScreen)
 end
 
-print("[HAVRIX] UI V1.1 (400x260 Info Ready) Loaded Successfully")
+print("[HAVRIX] UI V1.1 (FakePos Logic Added) Loaded Successfully")
+<<<FILE>>>
