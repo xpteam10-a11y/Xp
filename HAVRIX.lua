@@ -1796,7 +1796,7 @@ do
         WALK_SPEED = value
     end)
 
-    -- Fake Vị Trí Player (Logic hoạt động đầy đủ, tách mô hình khỏi nhân vật thật để không bị kẹt)
+    -- Fake Vị Trí Player (Giữ nguyên nhân vật thật di chuyển tự do, tạo bóng ma giả lập tại chỗ cũ, khi tắt tele nhân vật thật về lại vị trí bóng ma)
     local fakePosOn = false
     local fakeCloneModel = nil
     local fakeAnchorCFrame = nil
@@ -1827,7 +1827,14 @@ do
             end
         else
             if fakeCloneModel then
-                pcall(function() fakeCloneModel:Destroy() end)
+                pcall(function()
+                    local char = LocalPlayer.Character
+                    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                    if hrp and fakeAnchorCFrame then
+                        hrp.CFrame = fakeAnchorCFrame
+                    end
+                    fakeCloneModel:Destroy()
+                end)
                 fakeCloneModel = nil
             end
             fakeAnchorCFrame = nil
@@ -3363,4 +3370,4 @@ if workspace.CurrentCamera then
     workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(AdaptScreen)
 end
 
-print("[HAVRIX] UI V1.1 (FakePos Logic Fixed) Loaded Successfully")
+print("[HAVRIX] UI V1.1 (FakePos Full Logic Fixed) Loaded Successfully")
