@@ -1798,14 +1798,12 @@ do
 
     -- Fake Vị Trí Player (Logic hoạt động đầy đủ)
     local fakePosOn = false
-    local fakePosConn = nil
     local fakeCloneModel = nil
     local fakeAnchorCFrame = nil
 
     local function setFakePos(on)
         fakePosOn = on == true
         if fakePosOn then
-            if fakePosConn then return end
             local char = LocalPlayer.Character
             local hrp = char and char:FindFirstChild("HumanoidRootPart")
             if hrp then
@@ -1827,24 +1825,7 @@ do
                     fakeCloneModel.Parent = Workspace
                 end)
             end
-
-            fakePosConn = RunService.Heartbeat:Connect(function()
-                local character = LocalPlayer.Character
-                local part = character and character:FindFirstChild("HumanoidRootPart")
-                if part and fakeAnchorCFrame then
-                    pcall(function()
-                        -- Giữ nhân vật ảo đứng nguyên tại vị trí ban đầu
-                        if fakeCloneModel then
-                            fakeCloneModel:PivotTo(fakeAnchorCFrame)
-                        end
-                    end)
-                end
-            end)
         else
-            if fakePosConn then
-                fakePosConn:Disconnect()
-                fakePosConn = nil
-            end
             if fakeCloneModel then
                 pcall(function() fakeCloneModel:Destroy() end)
                 fakeCloneModel = nil
@@ -3382,4 +3363,4 @@ if workspace.CurrentCamera then
     workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(AdaptScreen)
 end
 
-print("[HAVRIX] UI V1.1 (FakePos Logic Added) Loaded Successfully")
+print("[HAVRIX] UI V1.1 (FakePos Logic Fixed) Loaded Successfully")
