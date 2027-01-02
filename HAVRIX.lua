@@ -1796,7 +1796,7 @@ do
         WALK_SPEED = value
     end)
 
-    -- Fake Vị Trí Player (Logic hoạt động đầy đủ)
+    -- Fake Vị Trí Player (Logic hoạt động đầy đủ, tách mô hình khỏi nhân vật thật để không bị kẹt)
     local fakePosOn = false
     local fakeCloneModel = nil
     local fakeAnchorCFrame = nil
