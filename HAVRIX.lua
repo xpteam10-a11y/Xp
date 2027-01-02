@@ -1839,32 +1839,44 @@ do
             if nightSaved then return end
             holdShadows()
             nightSaved = {}
-            local values = {
-                Brightness = 2,
-                ClockTime = 14,
-                FogStart = 1e5,
-                FogEnd = 1e6,
-                Ambient = Color3.fromRGB(200, 200, 200),
-                OutdoorAmbient = Color3.fromRGB(200, 200, 200),
-                ExposureCompensation = 0.5
-            }
-            for property, value in pairs(values) do
-                save(nightSaved, Lighting, property, value)
+            local saved = setmetatable({}, { __mode = "k" })
+            local function force(object, property, value)
+                local props = saved[object]
+                if not props then
+                    props = {}
+                    saved[object] = props
+                end
+                if not props[property] then
+                    props[property] = true
+                    save(nightSaved, object, property, value)
+                else
+                    pcall(function() object[property] = value end)
+                end
             end
-            for _, a in ipairs(Lighting:GetChildren()) do
-                if a:IsA("Atmosphere") then
-                    save(nightSaved, a, "Density", 0)
-                    save(nightSaved, a, "Haze", 0)
+            local function clear(object)
+                if object:IsA("Atmosphere") then
+                    force(object, "Density", 0)
+                    force(object, "Haze", 0)
+                elseif object:IsA("BlurEffect") or object:IsA("DepthOfFieldEffect") then
+                    force(object, "Enabled", false)
+                elseif object:IsA("ColorCorrectionEffect") then
+                    local tint = object.TintColor
+                    if object.Brightness < 0 or (tint.R + tint.G + tint.B) / 3 < 0.6 then
+                        force(object, "Enabled", false)
+                    end
                 end
             end
             local function apply()
-                for property, value in pairs(values) do
-                    Lighting[property] = value
-                end
+                force(Lighting, "FogStart", 1e5)
+                force(Lighting, "FogEnd", 1e6)
                 Lighting.GlobalShadows = false
-                for _, a in ipairs(Lighting:GetChildren()) do
-                    if a:IsA("Atmosphere") then
-                        a.Density, a.Haze = 0, 0
+                for _, object in ipairs(Lighting:GetChildren()) do
+                    clear(object)
+                end
+                local camera = Workspace.CurrentCamera
+                if camera then
+                    for _, object in ipairs(camera:GetChildren()) do
+                        clear(object)
                     end
                 end
             end
